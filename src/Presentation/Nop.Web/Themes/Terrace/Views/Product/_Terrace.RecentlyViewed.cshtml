@@ -1,0 +1,26 @@
+@* Terrace: recently viewed products as a card rail at the bottom of the product page (spec §5.4), every version,
+   when the store has recently viewed products on. The product on the page is left out. *@
+@model ProductDetailsModel
+
+@inject Nop.Core.Domain.Catalog.CatalogSettings catalogSettings
+@inject Nop.Services.Catalog.IRecentlyViewedProductsService recentlyViewedProductsService
+@inject Nop.Web.Factories.IProductModelFactory productModelFactory
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@if (await Opt("recentlyviewed", true) && catalogSettings.RecentlyViewedProductsEnabled && catalogSettings.RecentlyViewedProductsNumber > 0)
+{
+    var products = (await recentlyViewedProductsService.GetRecentlyViewedProductsAsync(catalogSettings.RecentlyViewedProductsNumber + 1))
+        .Where(p => p.Id != Model.Id)
+        .Take(catalogSettings.RecentlyViewedProductsNumber)
+        .ToList();
+    if (products.Count > 0)
+    {
+        var models = (await productModelFactory.PrepareProductOverviewModelsAsync(products)).ToList();
+        ViewData["t-rail-title"] = T("Products.RecentlyViewedProducts").Text;
+        ViewData["t-rail-class"] = "t-rail--recent";
+        @await Html.PartialAsync("_Terrace.ProductRail", models, ViewData)
+    }
+}

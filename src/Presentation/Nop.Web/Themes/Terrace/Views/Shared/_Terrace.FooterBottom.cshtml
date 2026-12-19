@@ -1,0 +1,35 @@
+@* The footer's bottom row, every version: copyright, tax and shipping note, "Powered by nopCommerce" (unless the store
+   has a copyright removal key), the theme selector and the footer widget zone. The shipping-info topic URL comes from
+   the version's footer view (ViewData "TerraceShippingUrl"), because the helper that builds it differs by version. *@
+@model FooterModel
+@using Nop.Core.Domain.Tax
+@inject IWorkContext workContext
+@{
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+
+<div class="t-container t-footer__bottom">
+    <div class="flex flex-wrap gap-x-6 gap-y-1">
+        <span>@T("Content.CopyrightNotice", DateTime.Now.Year, Model.StoreName)</span>
+        @if (Model.DisplayTaxShippingInfoFooter)
+        {
+            var inclTax = await workContext.GetTaxDisplayTypeAsync() == TaxDisplayType.IncludingTax;
+            <span>@T(inclTax ? "Footer.TaxShipping.InclTax" : "Footer.TaxShipping.ExclTax", ViewData["TerraceShippingUrl"])</span>
+        }
+    </div>
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+        @if (!Model.HidePoweredByNopCommerce)
+        {
+            @*Would you like to remove the "Powered by nopCommerce" link in the bottom of the footer?
+                Please find more info at https://www.nopcommerce.com/nopcommerce-copyright-removal-key*@
+            <span>Powered by <a href="@(OfficialSite.Main)" target="_blank" @(Model.IsHomePage ? string.Empty : "rel=nofollow")>nopCommerce</a></span>
+        }
+        @* Terrace is free under its licence (LICENSE.txt): this credit stays unless the store has a credit removal
+           licence from Cartenvo (https://cartenvo.com/). Followed on the homepage only, like nopCommerce's own. The UTM
+           tags let Cartenvo count visits from the credit (cartenvo.com's canonical URL has none, so search engines see
+           the plain address). *@
+        <span>@Tx("Plugins.Themes.Terrace.Store.ThemeBy", "Theme by") <a href="https://cartenvo.com/?utm_source=nopcommerce&amp;utm_medium=terrace-theme&amp;utm_campaign=footer-credit" target="_blank" rel="@(Model.IsHomePage ? "noopener" : "noopener nofollow")">Cartenvo</a></span>
+        @await Component.InvokeAsync(typeof(StoreThemeSelectorViewComponent))
+    </div>
+</div>
+@await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.Footer, additionalData = Model })

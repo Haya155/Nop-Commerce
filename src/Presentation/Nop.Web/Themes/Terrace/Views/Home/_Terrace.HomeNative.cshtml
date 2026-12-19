@@ -1,0 +1,16 @@
+@* 5.00: nopCommerce's own homepage blocks (DefaultClean Views/Home/Index; news and polls are plugins in 5.00 and use
+   the homepage widget zones), shown when the store has no Theme Manager sections or no plugin. *@
+<div class="t-native">
+    <div class="t-container t-native__text">
+        @await Component.InvokeAsync(typeof(TopicBlockViewComponent), new { systemName = "HomepageText" })
+    </div>
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeCategories })
+    @await Component.InvokeAsync(typeof(HomepageCategoriesViewComponent))
+    <div class="t-container">
+        @await Component.InvokeAsync(typeof(FilterLevelValueSearchViewComponent))
+    </div>
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeProducts })
+    @await Component.InvokeAsync(typeof(HomepageProductsViewComponent))
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeBestSellers })
+    @await Component.InvokeAsync(typeof(HomepageBestSellersViewComponent))
+</div>

@@ -1,0 +1,70 @@
+@* Terrace checkout order summary (spec §5.7), every version: the cart's lines (picture, name, options, quantity,
+   line total) and nopCommerce's own order totals, read-only. A <details> that terrace-cart.js keeps open on wide
+   screens and closes on phones ("Show order summary" with the total). In the one-page checkout the script reloads
+   it after the shipping and payment steps, so the shipping cost and total follow the customer's choices. *@
+@using Nop.Core.Domain.Catalog
+@using Nop.Core.Domain.Orders
+
+@inject IWorkContext workContext
+@inject IStoreContext storeContext
+@inject IThemeContext themeContext
+@inject Nop.Services.Orders.IShoppingCartService shoppingCartService
+@inject Nop.Web.Factories.IShoppingCartModelFactory shoppingCartModelFactory
+@inject Nop.Core.Domain.Media.MediaSettings mediaSettings
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var customer = await workContext.GetCurrentCustomerAsync();
+    var store = await storeContext.GetCurrentStoreAsync();
+    var cart = await shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+    if (cart.Count == 0)
+    {
+        return;
+    }
+    var model = await shoppingCartModelFactory.PrepareShoppingCartModelAsync(new ShoppingCartModel(), cart, isEditable: false);
+    var themeName = await themeContext.GetWorkingThemeNameAsync();
+    var icons = Url.Content($"~/Themes/{themeName}/Content/images/icons.svg");
+    var thumb = mediaSettings.CartThumbPictureSize > 0 ? Math.Min(mediaSettings.CartThumbPictureSize, 96) : 64;
+    var count = model.Items.Sum(i => i.Quantity);
+}
+<aside class="t-shell t-summary" data-t-summary aria-labelledby="t-summary-title">
+    <details class="t-summary__box" open data-t-summary-box>
+        <summary class="t-summary__toggle">
+            <svg class="t-icon" aria-hidden="true"><use href="@(icons)#bag"></use></svg>
+            <span id="t-summary-title" class="t-summary__title">@Tx("Plugins.Themes.Terrace.Store.OrderSummary", "Order summary")</span>
+            <span class="t-summary__count">@string.Format(T("ShoppingCart.Mini.Items").Text, count)</span>
+            <svg class="t-icon t-summary__chev" aria-hidden="true"><use href="@(icons)#chevron-down"></use></svg>
+        </summary>
+        <div class="t-summary__body" data-t-summary-body>
+            <ul class="t-summary__items">
+                @foreach (var item in model.Items)
+                {
+                    <li>
+                        @if (model.ShowProductImages && item.Picture != null)
+                        {
+                            <span class="t-summary__thumb">
+                                <img src="@item.Picture.ImageUrl" alt="" width="@thumb" height="@thumb" loading="lazy" decoding="async" />
+                                <span class="t-summary__qty" aria-hidden="true">@item.Quantity</span>
+                            </span>
+                        }
+                        <div class="t-summary__info">
+                            <span class="t-summary__name">@item.ProductName</span>
+                            @if (!string.IsNullOrEmpty(item.AttributeInfo))
+                            {
+                                <span class="t-summary__attrs">@Html.Raw(item.AttributeInfo)</span>
+                            }
+                            <span class="t-sr">@T("ShoppingCart.Quantity"): @item.Quantity</span>
+                        </div>
+                        <span class="t-summary__price">@item.SubTotal</span>
+                    </li>
+                }
+            </ul>
+            <div class="t-summary__totals">
+                @await Component.InvokeAsync(typeof(OrderTotalsViewComponent), new { isEditable = false })
+            </div>
+            <a class="t-summary__edit" href="@Url.RouteUrl("ShoppingCart")">@Tx("Plugins.Themes.Terrace.Store.EditCart", "Edit cart")</a>
+        </div>
+    </details>
+</aside>

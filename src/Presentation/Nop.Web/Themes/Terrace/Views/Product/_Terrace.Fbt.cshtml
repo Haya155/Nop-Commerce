@@ -1,0 +1,132 @@
+@* Terrace "Frequently bought together" (spec §5.4), every version. Up to 3 of the product's cross-sells that can go
+   in the cart with one tap: published, visible individually, allowed for this customer and store, simple, no
+   attributes, no call-for-price or customer-entered price, not rental or gift card. A checkbox per item (this product
+   included), the total of the ticked ones and "Add selected": terrace-product.js adds this product through the page's
+   own add-to-cart button (attributes and quantity apply) and the others with nopCommerce's catalog add, one after the
+   other. Every total is formatted here by nopCommerce (8 combinations at most), so currencies look the same as
+   elsewhere. *@
+@model ProductDetailsModel
+
+@using Nop.Core.Domain.Catalog
+@using Nop.Core.Domain.Orders
+
+@inject Nop.Services.Catalog.IProductService productService
+@inject Nop.Services.Catalog.IProductAttributeService productAttributeService
+@inject Nop.Services.Catalog.IPriceFormatter priceFormatter
+@inject Nop.Services.Security.IAclService aclService
+@inject Nop.Services.Stores.IStoreMappingService storeMappingService
+@inject Nop.Web.Factories.IProductModelFactory productModelFactory
+@inject Nop.Core.Domain.Media.MediaSettings mediaSettings
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+    const int MaxItems = 3;
+}
+@{
+    var own = Model.ProductPrice;
+    if (!await Opt("frequentlyboughttogether", true) || Model.AddToCart.DisableBuyButton || own.CallForPrice || own.CustomerEntersPrice)
+    {
+        return;
+    }
+    var ids = (await productService.GetCrossSellProductsByProductId1Async(Model.Id)).Select(x => x.ProductId2).Distinct().ToArray();
+    if (ids.Length == 0)
+    {
+        return;
+    }
+
+    var products = new List<Product>();
+    foreach (var product in await productService.GetProductsByIdsAsync(ids))
+    {
+        if (products.Count == MaxItems)
+        {
+            break;
+        }
+        if (product.Id == Model.Id || !product.VisibleIndividually || !productService.ProductIsAvailable(product)
+            || product.ProductType != ProductType.SimpleProduct || product.DisableBuyButton || product.CallForPrice
+            || product.CustomerEntersPrice || product.IsRental || product.IsGiftCard)
+        {
+            continue;
+        }
+        if (!await aclService.AuthorizeAsync(product) || !await storeMappingService.AuthorizeAsync(product))
+        {
+            continue;
+        }
+        if ((await productAttributeService.GetProductAttributeMappingsByProductIdAsync(product.Id)).Any())
+        {
+            continue;
+        }
+        products.Add(product);
+    }
+    if (products.Count == 0)
+    {
+        return;
+    }
+
+    var items = (await productModelFactory.PrepareProductOverviewModelsAsync(products, true, true, mediaSettings.ProductThumbPictureSize))
+        .Where(m => m.ProductPrice?.PriceValue != null && !m.ProductPrice.DisableBuyButton)
+        .ToList();
+    if (items.Count == 0)
+    {
+        return;
+    }
+
+    // bit 0 = this product, bit i = items[i - 1]
+    // PriceValue is decimal on 4.70–4.90 and decimal? on 5.00
+    var prices = new List<decimal> { own.PriceWithDiscountValue ?? (decimal?)own.PriceValue ?? 0m };
+    prices.AddRange(items.Select(m => m.ProductPrice.PriceValue.Value));
+    var totals = new Dictionary<string, string>();
+    for (var mask = 1; mask < 1 << prices.Count; mask++)
+    {
+        var sum = 0m;
+        for (var bit = 0; bit < prices.Count; bit++)
+        {
+            if ((mask & (1 << bit)) != 0)
+            {
+                sum += prices[bit];
+            }
+        }
+        totals[mask.ToString(CultureInfo.InvariantCulture)] = await priceFormatter.FormatPriceAsync(sum);
+    }
+    var allMask = ((1 << prices.Count) - 1).ToString(CultureInfo.InvariantCulture);
+    var ownPicture = Model.DefaultPictureModel;
+    var thumbSize = mediaSettings.ProductThumbPictureSize;
+}
+<section class="t-shell t-fbt" data-t-fbt data-productid="@Model.Id" data-totals="@System.Text.Json.JsonSerializer.Serialize(totals)"
+         aria-labelledby="t-fbt-title">
+    <h2 class="t-section-title" id="t-fbt-title">@Tx("Plugins.Themes.Terrace.Store.FbtTitle", "Frequently bought together")</h2>
+    <div class="t-fbt__body">
+        <ul class="t-fbt__items">
+            <li class="t-fbt__item">
+                <label class="t-fbt__pick">
+                    <input type="checkbox" class="t-fbt__check" checked data-t-fbt-item data-bit="1" data-self />
+                    <span class="t-fbt__img"><img src="@ownPicture.ImageUrl" alt="" width="@thumbSize" height="@thumbSize" loading="lazy" decoding="async" /></span>
+                    <span class="t-fbt__name"><span class="t-fbt__this">@Tx("Plugins.Themes.Terrace.Store.FbtThisItem", "This item")</span> @Model.Name</span>
+                    <span class="t-fbt__price">@Html.Raw(string.IsNullOrEmpty(own.PriceWithDiscount) ? own.Price : own.PriceWithDiscount)</span>
+                </label>
+            </li>
+            @for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                var picture = item.PictureModels.FirstOrDefault();
+                var addUrl = Url.RouteUrl("AddProductToCart-Catalog", new { productId = item.Id, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart, quantity = 1 });
+                <li class="t-fbt__item">
+                    <label class="t-fbt__pick">
+                        <input type="checkbox" class="t-fbt__check" checked data-t-fbt-item data-bit="@(1 << (i + 1))" data-url="@addUrl" />
+                        <span class="t-fbt__img"><img src="@picture?.ImageUrl" alt="" width="@thumbSize" height="@thumbSize" loading="lazy" decoding="async" /></span>
+                        <span class="t-fbt__name">@item.Name</span>
+                        <span class="t-fbt__price">@item.ProductPrice.Price</span>
+                    </label>
+                    <a class="t-fbt__link" href="@(await NopUrl.RouteGenericUrlAsync<Product>(new { SeName = item.SeName }))">@T("Products.Details")<span class="t-sr">: @item.Name</span></a>
+                </li>
+            }
+        </ul>
+        <div class="t-fbt__sum">
+            <p class="t-fbt__total">
+                <span>@Tx("Plugins.Themes.Terrace.Store.FbtTotal", "Total")</span>
+                <strong data-t-fbt-total aria-live="polite">@totals[allMask]</strong>
+            </p>
+            <button type="button" class="t-btn t-btn--primary t-fbt__add" data-t-fbt-add>@Tx("Plugins.Themes.Terrace.Store.FbtAdd", "Add selected to cart")</button>
+        </div>
+    </div>
+</section>

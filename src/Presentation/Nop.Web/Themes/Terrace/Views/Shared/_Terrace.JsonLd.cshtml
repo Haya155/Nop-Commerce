@@ -1,0 +1,8 @@
+@* Category JSON-LD, nopCommerce 4.80 and later: the head collects it. 4.70: theme-overrides/v470. *@
+@model string
+@{
+    if (!string.IsNullOrEmpty(Model))
+    {
+        NopHtml.AddJsonLdParts(Model);
+    }
+}

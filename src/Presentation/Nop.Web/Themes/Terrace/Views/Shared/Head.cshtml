@@ -1,0 +1,264 @@
+@* Rendered inside <head> by nopCommerce's _Root.Head (every version). Adds Terrace's stylesheet, script and fonts. *@
+@using Nop.Core.Domain.Catalog
+
+@inject CatalogSettings catalogSettings
+@inject IThemeContext themeContext
+@inject Microsoft.AspNetCore.Mvc.ViewComponents.IViewComponentSelector viewComponentSelector
+
+@{
+    Layout = "";
+
+    var themeName = await themeContext.GetWorkingThemeNameAsync();
+
+    // Terrace styles every page itself (phase 6): DefaultClean's stylesheet is no longer loaded.
+    NopHtml.AppendCssFileParts($"~/Themes/{themeName}/Content/css/styles.css");
+    NopHtml.AppendCssFileParts($"~/Themes/{themeName}/Content/css/styles.rtl.css");
+
+    if (catalogSettings.DisplayAllPicturesOnCatalogPages)
+    {
+        NopHtml.AppendCssFileParts("~/lib_npm/swiper/swiper-bundle.min.css");
+    }
+    NopHtml.AppendCssFileParts("~/lib_npm/jquery-ui-dist/jquery-ui.min.css");
+
+    NopHtml.AppendScriptParts(ResourceLocation.Footer, $"~/Themes/{themeName}/Content/js/terrace.js");
+}
+@{
+    // The browser bar follows the page colour: canvas, or the dark sections colour in the dark scheme.
+    var store = await TerraceStoreContext.GetCurrentStoreAsync();
+    // The demo switcher's preset first (Theme Manager plugin), else the store's settings.
+    var preview = Context.Items["terrace.preview"] as IDictionary<string, string>;
+    async Task<string> Value(string key, string fallback) =>
+        preview != null && preview.TryGetValue(key, out var shown) ? shown : await TerraceSettingService.GetSettingByKeyAsync(key, fallback, store.Id, true);
+    var darkMode = await Value("terracesettings.darkmode", "off");
+    var canvas = await Value("terracestylesettings.canvascolor", "#faf7f2");
+    var night = await Value("terracestylesettings.darkcolor", "#24201b");
+    bool IsHex(string c) => System.Text.RegularExpressions.Regex.IsMatch(c ?? "", "^#[0-9a-fA-F]{6}$");
+    if (!IsHex(canvas)) { canvas = "#faf7f2"; }
+    if (!IsHex(night)) { night = "#24201b"; }
+}
+@if (darkMode == "on")
+{
+<meta name="theme-color" content="@night" />
+}
+else if (darkMode == "auto")
+{
+<meta name="theme-color" content="@canvas" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="@night" media="(prefers-color-scheme: dark)" />
+}
+else
+{
+<meta name="theme-color" content="@canvas" />
+}
+<script asp-location="None">document.documentElement.classList.add('t-js');</script>
+
+@* Fonts, and the store's colours, fonts and corners from the Terrace Theme Manager (it preloads the store's font pair).
+   Without the plugin the theme keeps its own look and preloads its own fonts. *@
+@if (viewComponentSelector.SelectComponent("TerraceStyle") != null)
+{
+    @await Component.InvokeAsync("TerraceStyle", new { themeName })
+}
+else
+{
+    <link rel="preload" href="@Url.Content($"~/Themes/{themeName}/Content/fonts/fraunces/fraunces-latin-wght-normal.woff2")" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="@Url.Content($"~/Themes/{themeName}/Content/fonts/inter/inter-latin-wght-normal.woff2")" as="font" type="font/woff2" crossorigin />
+}
+
+<style>
+    .t-gallery__img {
+        aspect-ratio: auto !important;
+        object-fit: contain !important;
+        max-height: 420px !important;
+        max-width: 100% !important;
+        width: auto !important;
+        display: block;
+        margin: 0 auto;
+    }
+
+    @@media (max-width: 767px) {
+        .t-gallery__img {
+            max-height: 300px !important;
+        }
+    }
+    /* Day & Leaf - Estimate Shipping Popup */
+
+    #estimate-shipping-popup {
+        position: relative;
+        background: #faf9f5 !important;
+        color: #30352d !important;
+        padding: 35px !important;
+        width: calc(100% - 32px) !important;
+        max-width: 650px !important;
+        margin: 30px auto !important;
+        border-radius: 16px;
+        box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+        box-sizing: border-box;
+        text-align: start;
+    }
+
+        #estimate-shipping-popup .ship-to-title,
+        #estimate-shipping-popup .choose-shipping-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #344733 !important;
+            margin-bottom: 18px;
+        }
+
+        #estimate-shipping-popup .shipping-address {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        #estimate-shipping-popup .address-item {
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+            #estimate-shipping-popup .address-item .estimate-shipping-row {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                width: 100%;
+            }
+
+        #estimate-shipping-popup select,
+        #estimate-shipping-popup input:not([type="radio"]) {
+            width: 100% !important;
+            min-height: 46px;
+            padding: 10px 14px;
+            background: #ffffff !important;
+            color: #30352d !important;
+            border: 1px solid #d6d9d0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        #estimate-shipping-popup .shipping-options {
+            width: 100%;
+            border: 1px solid #d6d9d0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        #estimate-shipping-popup .shipping-options-header {
+            background: #e8ede4;
+            font-weight: 600;
+        }
+
+        #estimate-shipping-popup .shipping-options .estimate-shipping-row {
+            display: grid !important;
+            grid-template-columns: 25px 1.4fr 1fr 1fr;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 10px;
+            border-bottom: 1px solid #e1e4dc;
+        }
+
+        #estimate-shipping-popup .shipping-item {
+            width: auto !important;
+            color: #30352d !important;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        #estimate-shipping-popup input[type="radio"] {
+            accent-color: #344733;
+            width: 17px;
+            height: 17px;
+            margin: 0;
+        }
+
+        #estimate-shipping-popup .no-shipping-options {
+            padding: 20px;
+            text-align: center;
+        }
+
+        #estimate-shipping-popup .apply-shipping-button-container {
+            margin-top: 20px;
+        }
+
+        #estimate-shipping-popup .apply-shipping-button {
+            display: block;
+            width: 100%;
+            padding: 14px 20px;
+            background: #344733 !important;
+            color: #ffffff !important;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+            #estimate-shipping-popup .apply-shipping-button:hover {
+                background: #50654b !important;
+            }
+
+        #estimate-shipping-popup .mfp-close {
+            color: white!important;
+            opacity: 1;
+            font-size: 28px;
+        }
+
+        #estimate-shipping-popup .message-failure {
+            color: #b42318;
+            margin-top: 10px;
+        }
+
+    html[dir="rtl"] #estimate-shipping-popup {
+        direction: rtl;
+        text-align: right;
+    }
+
+        html[dir="rtl"] #estimate-shipping-popup .mfp-close {
+            right: auto;
+            left: 5px;
+        }
+
+    @@media (max-width: 767px) {
+        #estimate-shipping-popup {
+            padding: 25px 16px !important;
+        }
+
+            #estimate-shipping-popup .shipping-item {
+                font-size: 12px;
+            }
+
+            #estimate-shipping-popup .shipping-options .estimate-shipping-row {
+                gap: 5px;
+                padding: 10px 6px;
+            }
+    }
+    /* Day & Leaf - Estimate Shipping Button */
+
+    #open-estimate-shipping-popup {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 12px 20px !important;
+        background-color: #344733 !important;
+        color: #ffffff !important;
+        border: 1px solid #344733 !important;
+        border-radius: 4px;
+        font-size: 16px;
+        font-weight: 500;
+        text-decoration: none !important;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+    }
+
+        #open-estimate-shipping-popup:hover {
+            background-color: #50654b !important;
+            border-color: #50654b !important;
+            color: #ffffff !important;
+        }
+
+        #open-estimate-shipping-popup:focus-visible {
+            outline: 2px solid #344733;
+            outline-offset: 3px;
+        }
+</style>

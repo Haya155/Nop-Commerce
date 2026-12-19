@@ -1,0 +1,18 @@
+@* Terrace login picture, every version: the Theme Manager's Account → Login picture beside the login and registration
+   forms (css/pages.css shows it from 64rem, hidden on phones). Rendered by _ColumnsOne after nopCommerce's own view;
+   nothing when no picture is set or the plugin isn't installed. *@
+@inject Nop.Services.Media.IPictureService pictureService
+@{
+    var store = await TerraceStoreContext.GetCurrentStoreAsync();
+    var id = await TerraceSettingService.GetSettingByKeyAsync("terracesettings.loginpicture", 0, store.Id, true);
+    var picture = id > 0 ? await pictureService.GetPictureByIdAsync(id) : null;
+    if (picture == null)
+    {
+        return;
+    }
+    var (url, _) = await pictureService.GetPictureUrlAsync(picture, 900);
+    NopHtml.AppendPageCssClassParts("t-has-login-picture");
+}
+<figure class="t-login-picture" aria-hidden="true">
+    <img src="@url" alt="" width="900" height="1170" loading="lazy" decoding="async" />
+</figure>

@@ -1,0 +1,56 @@
+@* Terrace homepage, every version (DefaultClean Views/Home/Index, 4.70–5.00). The Theme Manager's sections
+   (TerraceHome) when the store has any; otherwise nopCommerce's own homepage blocks in Terrace's style
+   (_Terrace.HomeNative, which each version layer supplies: 4.90 added the filter-level search, 5.00 moved news and
+   polls into plugins). nopCommerce's homepage widget zones stay around the sections, so plugins keep working. *@
+@inject Nop.Services.Localization.ILocalizationService localizationService
+@inject Microsoft.AspNetCore.Mvc.ViewComponents.IViewComponentSelector viewComponentSelector
+@{
+    Layout = "_ColumnsOne";
+
+    var store = await TerraceStoreContext.GetCurrentStoreAsync();
+    var homepageTitle = await localizationService.GetLocalizedAsync(store, s => s.HomepageTitle);
+    if (!string.IsNullOrEmpty(homepageTitle))
+    {
+        NopHtml.AddTitleParts(homepageTitle);
+    }
+    var homepageDescription = await localizationService.GetLocalizedAsync(store, s => s.HomepageDescription);
+    if (!string.IsNullOrEmpty(homepageDescription))
+    {
+        NopHtml.AddMetaDescriptionParts(homepageDescription);
+    }
+
+    NopHtml.AppendPageCssClassParts("html-home-page");
+    NopHtml.AppendPageCssClassParts("t-wide");
+
+    // The sections render first, so an empty result (no sections, or no plugin) can fall back to the native blocks.
+    var sections = string.Empty;
+    if (viewComponentSelector.SelectComponent("TerraceHome") != null)
+    {
+        using var writer = new System.IO.StringWriter();
+        (await Component.InvokeAsync("TerraceHome")).WriteTo(writer, HtmlEncoder.Default);
+        sections = writer.ToString();
+    }
+    // Every page has one h1: the hero's title when the sections start with one, otherwise the store name, for
+    // screen readers and search engines only.
+    var hiddenH1 = sections.Contains("<h1", StringComparison.OrdinalIgnoreCase) ? null : await localizationService.GetLocalizedAsync(store, s => s.Name);
+}
+<script src="~/Themes/Terrace/Content/js/terrace-home.js" asp-location="Footer"></script>
+<div class="page home-page t-homepage">
+    @if (hiddenH1 != null)
+    {
+        <h1 class="t-sr">@hiddenH1</h1>
+    }
+    <div class="page-body">
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageTop })
+        @if (!string.IsNullOrWhiteSpace(sections))
+        {
+            @Html.Raw(sections)
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "terrace_home_sections" })
+        }
+        else
+        {
+            @await Html.PartialAsync("_Terrace.HomeNative")
+        }
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBottom })
+    </div>
+</div>

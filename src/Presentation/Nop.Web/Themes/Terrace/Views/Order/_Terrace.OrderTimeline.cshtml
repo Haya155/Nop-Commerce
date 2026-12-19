@@ -1,0 +1,79 @@
+@* Terrace order timeline (spec §5.8), every version: placed → paid → shipped → delivered → complete, from the order
+   itself (statuses, paid date, shipments). Rendered by _ColumnsOne on the order details page, after nopCommerce's own
+   view (Order/Details, which stays DefaultClean's) has checked that the order is the customer's; css/pages.css puts it
+   under the order overview. Steps a store doesn't use (shipping for downloads) are left out; a cancelled order ends
+   with a "Cancelled" step. With Cartenvo Order Status installed, the Theme Manager plugin adds the order's custom
+   statuses in their colours (TerraceOrderStatus) under the steps. *@
+@model int
+@using Nop.Core.Domain.Orders
+@using Nop.Core.Domain.Payments
+@using Nop.Core.Domain.Shipping
+@inject Nop.Services.Orders.IOrderService orderService
+@inject Nop.Services.Shipping.IShipmentService shipmentService
+@inject Nop.Services.Helpers.IDateTimeHelper dateTimeHelper
+@inject Nop.Core.IWorkContext workContext
+@inject Microsoft.AspNetCore.Mvc.ViewComponents.IViewComponentSelector viewComponentSelector
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var order = await orderService.GetOrderByIdAsync(Model);
+    var customer = await workContext.GetCurrentCustomerAsync();
+    if (order == null || order.Deleted || order.CustomerId != customer.Id)
+    {
+        return;
+    }
+    var shipments = await shipmentService.GetShipmentsByOrderIdAsync(order.Id);
+    async Task<DateTime?> Local(DateTime? utc) => utc.HasValue ? await dateTimeHelper.ConvertToUserTimeAsync(utc.Value, DateTimeKind.Utc) : null;
+
+    var paid = order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.PartiallyRefunded or PaymentStatus.Refunded;
+    var withShipping = order.ShippingStatus != ShippingStatus.ShippingNotRequired;
+    var shipped = order.ShippingStatus is ShippingStatus.Shipped or ShippingStatus.PartiallyShipped or ShippingStatus.Delivered;
+    var delivered = order.ShippingStatus == ShippingStatus.Delivered;
+    var complete = order.OrderStatus == OrderStatus.Complete;
+    var cancelled = order.OrderStatus == OrderStatus.Cancelled;
+
+    var steps = new List<(string Label, bool Done, DateTime? When)>
+    {
+        (Tx("Plugins.Themes.Terrace.Store.Timeline.Placed", "Placed"), true, await Local(order.CreatedOnUtc)),
+        (Tx("Plugins.Themes.Terrace.Store.Timeline.Paid", "Paid"), paid || complete, await Local(order.PaidDateUtc))
+    };
+    if (withShipping)
+    {
+        steps.Add((Tx("Plugins.Themes.Terrace.Store.Timeline.Shipped", "Shipped"), shipped || complete,
+            await Local(shipments.Where(s => s.ShippedDateUtc.HasValue).Select(s => s.ShippedDateUtc).Min())));
+        steps.Add((Tx("Plugins.Themes.Terrace.Store.Timeline.Delivered", "Delivered"), delivered || complete,
+            await Local(delivered ? shipments.Where(s => s.DeliveryDateUtc.HasValue).Select(s => s.DeliveryDateUtc).Max() : null)));
+    }
+    steps.Add((Tx("Plugins.Themes.Terrace.Store.Timeline.Complete", "Complete"), complete, null));
+
+    if (cancelled)
+    {
+        // Keep what happened before the cancellation, then end there.
+        steps = steps.Where(s => s.Done).ToList();
+        steps.Add((Tx("Plugins.Themes.Terrace.Store.Timeline.Cancelled", "Cancelled"), true, null));
+    }
+    var current = cancelled ? -1 : steps.FindIndex(s => !s.Done);
+}
+<ol class="t-timeline" style="--steps:@steps.Count" aria-label="@Tx("Plugins.Themes.Terrace.Store.Timeline", "Order progress")">
+    @for (var i = 0; i < steps.Count; i++)
+    {
+        var step = steps[i];
+        var css = cancelled && i == steps.Count - 1 ? "is-done is-stopped" : step.Done ? "is-done" : i == current ? "is-current" : null;
+        <li class="@css" @(i == current ? "aria-current=step" : null)>
+            <span class="t-timeline__label">@step.Label</span>
+            @if (step.When.HasValue)
+            {
+                <time datetime="@step.When.Value.ToString("yyyy-MM-dd")">@step.When.Value.ToString("d")</time>
+            }
+            @if (!step.Done)
+            {
+                <span class="t-sr">@Tx("Plugins.Themes.Terrace.Store.Timeline.NotYet", "not yet")</span>
+            }
+        </li>
+    }
+</ol>
+@if (viewComponentSelector.SelectComponent("TerraceOrderStatus") != null)
+{
+    @await Component.InvokeAsync("TerraceOrderStatus", new { orderId = order.Id })
+}

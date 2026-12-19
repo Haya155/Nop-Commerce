@@ -1,0 +1,44 @@
+@* 4.90 and 5.00: turns the store's main menu (Content management → Menus) into Terrace's menu tree and renders the
+   shared _Terrace.NavShell. Top-level items are the bar; their children are mega-menu columns, grandchildren the
+   links in a column. A store without a main menu gets its categories instead. *@
+@model MenuModel
+@using System.Xml.Linq
+@using Nop.Core.Domain.Catalog
+@using Nop.Web.Factories
+@using Nop.Web.Models.Menus
+@inject ICatalogModelFactory catalogModelFactory
+@{
+    XElement Item(string title, string url, IEnumerable<XElement> children = null) =>
+        new XElement("item", new XAttribute("title", title ?? string.Empty), new XAttribute("url", url ?? string.Empty), children);
+
+    XElement FromMenu(MenuItemModel item, int depth) =>
+        Item(item.Title, item.Url, depth < 3 ? item.ChildrenItems.Select(child => FromMenu(child, depth + 1)) : null);
+
+    var menu = new XElement("menu");
+    if (Model.Items.Any())
+    {
+        foreach (var item in Model.Items)
+        {
+            menu.Add(FromMenu(item, 1));
+        }
+    }
+    else
+    {
+        var categories = (await catalogModelFactory.PrepareCategoryNavigationModelAsync(0, 0)).Categories;
+        foreach (var category in categories)
+        {
+            var columns = new List<XElement>();
+            foreach (var sub in category.SubCategories)
+            {
+                var leaves = new List<XElement>();
+                foreach (var leaf in sub.SubCategories)
+                {
+                    leaves.Add(Item(leaf.Name, await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = leaf.SeName })));
+                }
+                columns.Add(Item(sub.Name, await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = sub.SeName }), leaves));
+            }
+            menu.Add(Item(category.Name, await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = category.SeName }), columns));
+        }
+    }
+}
+@await Html.PartialAsync("_Terrace.NavShell", menu)

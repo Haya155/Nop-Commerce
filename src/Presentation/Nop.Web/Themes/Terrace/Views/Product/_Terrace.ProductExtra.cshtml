@@ -1,0 +1,4 @@
+@* Terrace, nopCommerce 4.90 and 5.00: the "compatible with" block (filter levels), as in DefaultClean's product
+   templates. *@
+@model ProductDetailsModel
+@await Component.InvokeAsync(typeof(CompatibleWithFilterLevelValuesViewComponent), new { productId = Model.Id })

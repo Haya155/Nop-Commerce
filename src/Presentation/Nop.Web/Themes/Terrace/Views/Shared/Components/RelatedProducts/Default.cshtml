@@ -1,0 +1,8 @@
+@* Terrace: related products as a card rail (_Terrace.ProductRail), every version. Source: DefaultClean
+   Shared/Components/RelatedProducts/Default (4.70–5.00; the markup differs only in the heading tag). *@
+@model IList<ProductOverviewModel>
+@{
+    ViewData["t-rail-title"] = T("Products.RelatedProducts").Text;
+    ViewData["t-rail-class"] = "related-products-grid";
+}
+@await Html.PartialAsync("_Terrace.ProductRail", Model, ViewData)

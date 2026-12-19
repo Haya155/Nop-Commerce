@@ -1,0 +1,56 @@
+@* Terrace one-column layout, every version. Replaces DefaultClean's Shared/_ColumnsOne (4.70–5.00: the same widget
+   zones; 4.90 changed the wrapper from div to section, Terrace keeps a div).
+   Checkout pages (Checkout controller, except Confirm and Completed, which show the full order summary themselves)
+   get two columns: the step's content, and the order summary (_Terrace.CheckoutSummary) on the right, which folds
+   into a "Show order summary" bar at the top on phones.
+   The order details page gets the order timeline (Order/_Terrace.OrderTimeline) after nopCommerce's own view; the
+   stylesheet shows it under the order overview. The login and registration pages get the Theme Manager's login
+   picture (_Terrace.LoginPicture) beside the forms. Every other page is unchanged. *@
+@{
+    Layout = "_Root";
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var withSummary = string.Equals(controller, "Checkout", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(action, "Confirm", StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(action, "Completed", StringComparison.OrdinalIgnoreCase);
+    if (string.Equals(controller, "Checkout", StringComparison.OrdinalIgnoreCase))
+    {
+        NopHtml.AppendPageCssClassParts("t-checkout-page");
+    }
+    var timelineOrderId = string.Equals(controller, "Order", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(action, "Details", StringComparison.OrdinalIgnoreCase)
+        && int.TryParse(ViewContext.RouteData.Values["orderId"]?.ToString(), out var orderId) ? orderId : 0;
+    var loginPage = string.Equals(controller, "Customer", StringComparison.OrdinalIgnoreCase)
+        && (string.Equals(action, "Login", StringComparison.OrdinalIgnoreCase) || string.Equals(action, "Register", StringComparison.OrdinalIgnoreCase));
+}
+
+@await RenderSectionAsync("Breadcrumb", false)
+
+@if (withSummary)
+{
+    <script src="~/Themes/Terrace/Content/js/terrace-cart.js" asp-location="Footer"></script>
+    <div class="center-1 t-checkout">
+        <div class="t-checkout__main">
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.MainColumnBefore })
+            @RenderBody()
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.MainColumnAfter })
+        </div>
+        @{ await Html.RenderPartialAsync("_Terrace.CheckoutSummary"); }
+    </div>
+}
+else
+{
+    <div class="center-1">
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.MainColumnBefore })
+        @RenderBody()
+        @if (timelineOrderId > 0)
+        {
+            await Html.RenderPartialAsync("_Terrace.OrderTimeline", timelineOrderId);
+        }
+        @if (loginPage)
+        {
+            await Html.RenderPartialAsync("_Terrace.LoginPicture");
+        }
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.MainColumnAfter })
+    </div>
+}

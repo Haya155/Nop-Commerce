@@ -1,0 +1,31 @@
+@* Terrace product results, every version. Source: DefaultClean Catalog/_CatalogProducts (4.70–5.00, identical).
+   Keeps nopCommerce's CatalogProducts script (4.70 fetches with GET, 4.80+ with POST and the antiforgery token) and
+   its "before"/"loaded" events, so plugins that add parameters keep working. terrace-catalog.js adds the filters,
+   skeleton loading, chips and "Load more" on top. Products always show as the grid. *@
+@model CatalogProductsModel
+@functions {
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@{
+    // Theme Manager: products per row on wide screens (auto: 3 with filters, 4 without); 2 per row on phones
+    var columns = await Opt("gridcolumns", "auto");
+}
+
+<script src="~/js/public.catalogproducts.js" asp-location="Footer"></script>
+<script src="~/Themes/Terrace/Content/js/terrace-catalog.js" asp-location="Footer"></script>
+
+<div class="t-shell products-container" data-t-products data-ajax="@Model.UseAjaxLoading.ToString().ToLowerInvariant()" data-default-lg="@(columns is "3" or "4" ? columns : null)" data-density-lg="@(columns is "3" or "4" ? columns : null)" data-density-sm="2">
+    <div class="products-wrapper">
+        @await Html.PartialAsync("_ProductsInGridOrLines", Model)
+    </div>
+</div>
+<script asp-location="Footer">
+    $(function () {
+        CatalogProducts.init({
+            ajax: @Model.UseAjaxLoading.ToString().ToLowerInvariant(),
+            browserPath: '@Context.Request.Path',
+            fetchUrl: '@ViewData["fetchUrl"]'
+        });
+        TerraceCatalog.init();
+    });
+</script>

@@ -1,0 +1,63 @@
+@* Terrace "page not found" (spec §5.8), every version. Source: DefaultClean Common/PageNotFound (4.70–5.00, the same):
+   the same title, page class and "PageNotFound" topic, plus an illustration, a search box and the store's homepage
+   categories as a way on. *@
+@using Nop.Core.Domain.Catalog
+@inject Nop.Services.Catalog.ICategoryService categoryService
+@inject Nop.Services.Localization.ILocalizationService localizationService
+@inject Nop.Services.Seo.IUrlRecordService urlRecordService
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    Layout = "_ColumnsOne";
+
+    //title
+    NopHtml.AddTitleParts(T("PageTitle.PageNotFound").Text);
+    //page class
+    NopHtml.AppendPageCssClassParts("html-not-found-page");
+
+    var categories = new List<(string Name, string Url)>();
+    foreach (var category in (await categoryService.GetAllCategoriesDisplayedOnHomepageAsync()).Take(8))
+    {
+        categories.Add((await localizationService.GetLocalizedAsync(category, c => c.Name),
+            await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = await urlRecordService.GetSeNameAsync(category) })));
+    }
+}
+<div class="page not-found-page">
+    <div class="t-lost">
+        <svg class="t-lost__art" viewBox="0 0 160 120" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M24 104h112" />
+            <path d="M44 104V58l36-26 36 26v46" />
+            <path d="M70 104V80h20v24" />
+            <path d="M96 44V28h10v24" />
+            <path d="M58 66h8M94 66h8" />
+            <path d="M120 24c6 0 10 4 10 10M126 16c10 0 18 8 18 18" opacity="0.5" />
+        </svg>
+        <div class="page-title">
+            <h1 class="t-lost__title">@T("PageTitle.PageNotFound")</h1>
+        </div>
+        <div class="t-lost__text">
+            @await Component.InvokeAsync(typeof(TopicBlockViewComponent), new { systemName = "PageNotFound" })
+        </div>
+        <div class="t-lost__search">
+            <form action="@Url.Content("~/search")" method="get" role="search">
+                <label class="t-sr" for="t-404-q">@T("Search")</label>
+                <input type="search" id="t-404-q" name="q" placeholder="@T("Search.SearchBox.Tooltip")" />
+                <button type="submit" class="button-1">@T("Search.Button")</button>
+            </form>
+        </div>
+        @if (categories.Count > 0)
+        {
+            <p class="t-lost__label">@Tx("Plugins.Themes.Terrace.Store.PopularCategories", "Popular categories")</p>
+            <ul class="t-lost__chips">
+                @foreach (var (name, url) in categories)
+                {
+                    <li><a href="@url">@name</a></li>
+                }
+            </ul>
+        }
+        <div class="t-lost__actions">
+            <a class="button-2" href="@Url.Content("~/")">@Tx("Plugins.Themes.Terrace.Store.BackHome", "Back to the homepage")</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,222 @@
+@* Terrace cart drawer body, every version. Replaces DefaultClean's Shared/Components/FlyoutShoppingCart/Default
+   (same model on 4.70–5.00; only the route helpers differ there, and Terrace uses route names as strings).
+   Keeps id="flyout-cart" (nopCommerce's AjaxCart swaps this element after each add to cart) but not DefaultClean's
+   .flyout-cart class, whose hover-dropdown rules don't apply to a drawer.
+   Lines with a quantity stepper and remove (terrace-cart.js), the free-delivery progress from the store's
+   "free shipping over X" setting, up to 3 cross-sells that can go in with one tap, the subtotal and the buttons. *@
+@model MiniShoppingCartModel
+
+@using Nop.Core.Domain.Catalog
+@using Nop.Core.Domain.Orders
+
+@inject IWorkContext workContext
+@inject IStoreContext storeContext
+@inject IThemeContext themeContext
+@inject Nop.Core.Domain.Shipping.ShippingSettings shippingSettings
+@inject Nop.Core.Domain.Media.MediaSettings mediaSettings
+@inject ShoppingCartSettings shoppingCartSettings
+@inject Nop.Services.Orders.IShoppingCartService shoppingCartService
+@inject Nop.Services.Orders.IOrderTotalCalculationService orderTotalCalculationService
+@inject Nop.Services.Directory.ICurrencyService currencyService
+@inject Nop.Services.Catalog.IPriceFormatter priceFormatter
+@inject Nop.Services.Catalog.IProductService productService
+@inject Nop.Services.Catalog.IProductAttributeService productAttributeService
+@inject Nop.Services.Security.IAclService aclService
+@inject Nop.Services.Stores.IStoreMappingService storeMappingService
+@inject Nop.Web.Factories.IProductModelFactory productModelFactory
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+    const int MaxUpsell = 3;
+}
+@{
+    var themeName = await themeContext.GetWorkingThemeNameAsync();
+    var icons = Url.Content($"~/Themes/{themeName}/Content/images/icons.svg");
+    var thumb = mediaSettings.MiniCartThumbPictureSize > 0 ? mediaSettings.MiniCartThumbPictureSize : 80;
+
+    // Free delivery: the same test nopCommerce applies (role, free-shipping products, subtotal over X).
+    string freeLeft = null;
+    var freeDone = false;
+    var freePercent = 0;
+    IList<ShoppingCartItem> cart = null;
+    if (Model.TotalProducts > 0)
+    {
+        var customer = await workContext.GetCurrentCustomerAsync();
+        var store = await storeContext.GetCurrentStoreAsync();
+        cart = await shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+    }
+    if (cart?.Count > 0 && await Opt("freeshippingbar", true) && shippingSettings.FreeShippingOverXEnabled && shippingSettings.FreeShippingOverXValue > 0
+        && await shoppingCartService.ShoppingCartRequiresShippingAsync(cart))
+    {
+        var (_, _, _, subTotal, _) = await orderTotalCalculationService.GetShoppingCartSubTotalAsync(cart, shippingSettings.FreeShippingOverXIncludingTax);
+        var target = shippingSettings.FreeShippingOverXValue;
+        if (await orderTotalCalculationService.IsFreeShippingAsync(cart, subTotal))
+        {
+            freeDone = true;
+            freePercent = 100;
+        }
+        else
+        {
+            var left = await currencyService.ConvertFromPrimaryStoreCurrencyAsync(Math.Max(target - subTotal, 0m), await workContext.GetWorkingCurrencyAsync());
+            freeLeft = await priceFormatter.FormatPriceAsync(left);
+            freePercent = (int)Math.Clamp(Math.Floor(subTotal / target * 100m), 0m, 99m);
+        }
+    }
+
+    // Cross-sells that go in with one tap (simple, no attributes, buyable), like "Frequently bought together".
+    var upsell = new List<ProductOverviewModel>();
+    if (cart?.Count > 0 && shoppingCartSettings.CrossSellsNumber > 0 && await Opt("cartupsells", true))
+    {
+        var candidates = new List<Product>();
+        foreach (var product in await productService.GetCrossSellProductsByShoppingCartAsync(cart, Math.Max(shoppingCartSettings.CrossSellsNumber, MaxUpsell)))
+        {
+            if (candidates.Count == MaxUpsell)
+            {
+                break;
+            }
+            if (!product.VisibleIndividually || !productService.ProductIsAvailable(product)
+                || product.ProductType != ProductType.SimpleProduct || product.DisableBuyButton || product.CallForPrice
+                || product.CustomerEntersPrice || product.IsRental || product.IsGiftCard)
+            {
+                continue;
+            }
+            if (!await aclService.AuthorizeAsync(product) || !await storeMappingService.AuthorizeAsync(product)
+                || (await productAttributeService.GetProductAttributeMappingsByProductIdAsync(product.Id)).Any())
+            {
+                continue;
+            }
+            candidates.Add(product);
+        }
+        if (candidates.Count > 0)
+        {
+            upsell = (await productModelFactory.PrepareProductOverviewModelsAsync(candidates, true, true, thumb))
+                .Where(m => !string.IsNullOrEmpty(m.ProductPrice?.Price) && !m.ProductPrice.DisableBuyButton)
+                .ToList();
+        }
+    }
+
+    var cartUrl = Url.RouteUrl("ShoppingCart");
+    var checkoutUrl = Model.AnonymousCheckoutAllowed && Model.CurrentCustomerIsGuest
+        ? Url.RouteUrl("LoginCheckoutAsGuest", new { returnUrl = cartUrl })
+        : Url.RouteUrl("Checkout");
+}
+<div id="flyout-cart" class="t-cart__body" data-t-cart-body data-count="@Model.TotalProducts">
+    @if (Model.TotalProducts == 0)
+    {
+        <div class="t-cart__empty">
+            <svg class="t-icon" aria-hidden="true"><use href="@(icons)#bag"></use></svg>
+            <p>@T("ShoppingCart.Mini.NoItems")</p>
+            <button type="button" class="t-btn t-btn--outline" data-t-cart-close>@T("ShoppingCart.ContinueShopping")</button>
+        </div>
+    }
+    else
+    {
+        if (freeDone || freeLeft != null)
+        {
+            <div class="t-cart__free @(freeDone ? "is-done" : null)">
+                <p>
+                    @if (freeDone)
+                    {
+                        <svg class="t-icon" aria-hidden="true"><use href="@(icons)#truck"></use></svg>
+                        @Tx("Plugins.Themes.Terrace.Store.FreeShippingDone", "Your order ships free.")
+                    }
+                    else
+                    {
+                        @Html.Raw(string.Format(Html.Encode(Tx("Plugins.Themes.Terrace.Store.FreeShippingLeft", "You're {0} away from free delivery.")), $"<strong>{Html.Encode(freeLeft)}</strong>"))
+                    }
+                </p>
+                <span class="t-cart__meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@freePercent"
+                      aria-label="@Tx("Plugins.Themes.Terrace.Store.FreeShippingProgress", "Progress to free delivery")"><span style="inline-size: @(freePercent)%"></span></span>
+            </div>
+        }
+        <ul class="t-cart__items">
+            @foreach (var item in Model.Items)
+            {
+                var productUrl = await NopUrl.RouteGenericUrlAsync<Product>(new { SeName = item.ProductSeName });
+                <li class="t-cart__item" data-t-cart-item="@item.Id" data-name="@item.ProductName">
+                    @if (Model.ShowProductImages && item.Picture != null)
+                    {
+                        <a class="t-cart__thumb" href="@productUrl" tabindex="-1" aria-hidden="true">
+                            <img src="@item.Picture.ImageUrl" alt="" width="@thumb" height="@thumb" loading="lazy" decoding="async" />
+                        </a>
+                    }
+                    <div class="t-cart__info">
+                        <div class="t-cart__top">
+                            <a class="t-cart__name" href="@productUrl">@item.ProductName</a>
+                            @if (!string.IsNullOrEmpty(item.UnitPrice))
+                            {
+                                <span class="t-cart__price" data-t-cart-line>@(await priceFormatter.FormatPriceAsync(item.UnitPriceValue * item.Quantity))</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.AttributeInfo))
+                        {
+                            <div class="t-cart__attrs">@Html.Raw(item.AttributeInfo)</div>
+                        }
+                        <div class="t-cart__row">
+                            <div class="t-cart__qty" role="group" aria-label="@T("ShoppingCart.Quantity"): @item.ProductName">
+                                <button type="button" data-t-cart-step="-1" aria-label="@Tx("Plugins.Themes.Terrace.Store.QtyLess", "Decrease quantity")" @(item.Quantity <= 1 ? "disabled" : null)>
+                                    <svg class="t-icon" aria-hidden="true"><use href="@(icons)#minus"></use></svg>
+                                </button>
+                                <output data-t-cart-qty aria-live="polite">@item.Quantity</output>
+                                <button type="button" data-t-cart-step="1" aria-label="@Tx("Plugins.Themes.Terrace.Store.QtyMore", "Increase quantity")">
+                                    <svg class="t-icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>
+                                </button>
+                            </div>
+                            <button type="button" class="t-cart__remove" data-t-cart-remove>@T("ShoppingCart.Remove")<span class="t-sr">: @item.ProductName</span></button>
+                        </div>
+                        <p class="t-cart__warn" data-t-cart-warn hidden></p>
+                    </div>
+                </li>
+            }
+        </ul>
+        @if (Model.TotalProducts > Model.Items.Sum(i => i.Quantity) && Model.DisplayShoppingCartButton)
+        {
+            <p class="t-cart__more"><a href="@cartUrl">@string.Format(T("ShoppingCart.Mini.Items").Text, Model.TotalProducts)</a></p>
+        }
+        @if (upsell.Count > 0)
+        {
+            <section class="t-cart__upsell" aria-labelledby="t-cart-upsell">
+                <h3 id="t-cart-upsell">@Tx("Plugins.Themes.Terrace.Store.CartUpsell", "Pairs well with")</h3>
+                <ul>
+                    @foreach (var p in upsell)
+                    {
+                        var addUrl = Url.RouteUrl("AddProductToCart-Catalog", new { productId = p.Id, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart, quantity = 1 });
+                        var picture = p.PictureModels?.FirstOrDefault();
+                        <li>
+                            @if (picture != null)
+                            {
+                                <img src="@picture.ImageUrl" alt="" width="@thumb" height="@thumb" loading="lazy" decoding="async" />
+                            }
+                            <div>
+                                <a href="@(await NopUrl.RouteGenericUrlAsync<Product>(new { SeName = p.SeName }))">@p.Name</a>
+                                <span>@p.ProductPrice.Price</span>
+                            </div>
+                            <button type="button" class="t-btn t-btn--outline" data-t-cart-add="@addUrl">@T("ShoppingCart.AddToCart")<span class="t-sr">: @p.Name</span></button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        <div class="t-cart__foot">
+            @if (!string.IsNullOrEmpty(Model.SubTotal))
+            {
+                <div class="t-cart__sub">
+                    <span>@T("ShoppingCart.Totals.SubTotal")</span>
+                    <strong data-t-cart-subtotal>@Model.SubTotal</strong>
+                </div>
+            }
+            <p class="t-cart__note">@Tx("Plugins.Themes.Terrace.Store.CartNote", "Shipping and taxes are worked out at checkout.")</p>
+            <div class="t-cart__btns">
+                @if (Model.DisplayCheckoutButton)
+                {
+                    <a class="t-btn t-btn--primary" href="@checkoutUrl" data-t-cart-go>@T("Checkout.Button")</a>
+                }
+                @if (Model.DisplayShoppingCartButton)
+                {
+                    <a class="t-btn t-btn--outline" href="@cartUrl" data-t-cart-go>@T("ShoppingCart.Mini.ViewCart")</a>
+                }
+            </div>
+        </div>
+    }
+</div>

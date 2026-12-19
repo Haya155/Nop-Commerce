@@ -1,0 +1,14 @@
+@* Terrace layout for the category and manufacturer pages (every version). Full width: the page draws its own hero,
+   filter sidebar and results, so nopCommerce's left column (category and manufacturer navigation, tags, polls) isn't
+   used. Plugins that write into the left column still get its widget zones: the pages render them in their sidebar.
+   The .center-2 class stays on the column: nopCommerce's catalog script scrolls to ".center-2 .page" after loading
+   products, and Terrace's pages place a small ".page" anchor above the results for it. *@
+@{
+    Layout = "_Root";
+    NopHtml.AppendPageCssClassParts("t-wide");
+}
+<div class="center-2 t-catalog-col">
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.MainColumnBefore })
+    @RenderBody()
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.MainColumnAfter })
+</div>

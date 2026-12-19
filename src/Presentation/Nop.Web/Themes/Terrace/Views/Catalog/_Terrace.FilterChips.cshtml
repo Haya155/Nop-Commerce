@@ -1,0 +1,47 @@
+@* Active-filter chips (spec §5.2), under the toolbar and in the empty state. Rendered here for the first paint;
+   terrace-catalog.js redraws them with the same markup when a filter changes. *@
+@model CatalogProductsModel
+@using System.Globalization
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var removeText = Tx("Plugins.Themes.Terrace.Store.RemoveFilter", "Remove filter: {0}");
+    var chips = new List<(string Key, string Label)>();
+
+    var price = Model.PriceRangeFilter;
+    if (price.Enabled && price.SelectedPriceRange?.From != null && price.SelectedPriceRange?.To != null && price.AvailablePriceRange?.From != null
+        && (Math.Floor(price.SelectedPriceRange.From.Value) > Math.Floor(price.AvailablePriceRange.From.Value)
+            || Math.Ceiling(price.SelectedPriceRange.To.Value) < Math.Ceiling(price.AvailablePriceRange.To ?? 0)))
+    {
+        chips.Add(("price", $"{Math.Floor(price.SelectedPriceRange.From.Value).ToString(CultureInfo.InvariantCulture)} – {Math.Ceiling(price.SelectedPriceRange.To.Value).ToString(CultureInfo.InvariantCulture)}"));
+    }
+    if (Model.SpecificationFilter.Enabled)
+    {
+        foreach (var attr in Model.SpecificationFilter.Attributes)
+        foreach (var value in attr.Values.Where(v => v.Selected))
+        {
+            chips.Add(($"spec:{value.Id}", value.Name));
+        }
+    }
+    if (Model.ManufacturerFilter.Enabled)
+    {
+        foreach (var m in Model.ManufacturerFilter.Manufacturers.Where(m => m.Selected))
+        {
+            chips.Add(($"ms:{m.Value}", m.Text));
+        }
+    }
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+}
+<div class="t-shell t-chips" data-t-chips data-remove="@removeText" data-clear="@Tx("Plugins.Themes.Terrace.Store.ClearAll", "Clear all")" data-icon="@(icons)#close"
+     role="group" aria-label="@Tx("Plugins.Themes.Terrace.Store.ActiveFilters", "Active filters")" @(chips.Count == 0 ? "hidden" : null)>
+    @foreach (var chip in chips)
+    {
+        <button type="button" class="t-chip" data-t-remove="@chip.Key" aria-label="@string.Format(removeText, chip.Label)">
+            <span>@chip.Label</span>
+            <svg class="t-icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+        </button>
+    }
+    <button type="button" class="t-chip t-chip--clear" data-t-clear>@Tx("Plugins.Themes.Terrace.Store.ClearAll", "Clear all")</button>
+</div>

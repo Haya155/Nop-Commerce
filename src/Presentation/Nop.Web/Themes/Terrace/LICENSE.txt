@@ -1,0 +1,38 @@
+Terrace theme and Terrace Theme Manager plugin for nopCommerce - Licence
+
+Copyright (c) 2026 Cartenvo (https://cartenvo.com/). All rights reserved except as granted below.
+
+"Terrace" means the Terrace theme, the Terrace Theme Manager plugin and their documentation, in any version, as
+published by Cartenvo. A "store" means one storefront address (one domain and its sub-domains) run with nopCommerce.
+
+1. Free use
+   You may install and use Terrace free of charge on any number of stores, including commercial stores and stores you
+   build for clients, and change it for those stores.
+
+2. The footer credit
+   Every page that shows the store's footer must keep the credit "Theme by Cartenvo" with its link to
+   https://cartenvo.com/, visible and readable. You may translate the words, change their style and move the credit
+   within the footer.
+
+3. Credit removal
+   Cartenvo sells a credit removal licence per store (https://cartenvo.com/). With it you may remove the credit from
+   that store. Without it, removing or hiding the credit ends your right to use Terrace on that store.
+
+4. What you may not do
+   You may not sell, sublicense or redistribute Terrace or a changed copy of it, alone or as part of another theme,
+   template or package, or present it as your own work. Installing it on a client's store counts as use on that store,
+   not as redistribution.
+
+5. Other people's work in Terrace
+   These parts keep their own licences, found beside them:
+   - fonts in Themes/Terrace/Content/fonts: SIL Open Font License 1.1 (OFL.txt in each font folder);
+   - interface icons in Themes/Terrace/Content/images/icons.svg: Reicon, MIT licence
+     (Themes/Terrace/Content/images/Reicon-LICENSE.txt).
+   nopCommerce itself is covered by its own licence.
+
+6. No warranty
+   Terrace is provided "as is", without warranty of any kind. Cartenvo is not liable for any claim, damage or loss
+   arising from its use, to the extent the law allows.
+
+7. Ending
+   If you break these terms, your right to use Terrace on the affected store ends until you put it right.

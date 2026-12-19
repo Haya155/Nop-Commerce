@@ -1,0 +1,9 @@
+@* Terrace, nopCommerce 5.00: the product's 3D model (DefaultClean Product/_ProductDetails3dObject) as the last gallery
+   slide. *@
+@model ProductDetailsModel
+@if (Model.Product3dObjectModel?.Id > 0)
+{
+    <li class="t-gallery__slide t-gallery__slide--3d" aria-roledescription="slide">
+        @await Html.PartialAsync("_ProductDetails3dObject", Model.Product3dObjectModel)
+    </li>
+}

@@ -1,0 +1,60 @@
+@* Terrace product gallery (spec §5.4), every version. Source: DefaultClean Product/_ProductDetailsPictures (4.70–5.00).
+   Wide screens: the images stacked in two columns (the first spans both when the count is odd). Phones: a swipe
+   carousel; the script adds dots and a counter. Every image opens the lightbox (terrace-product.js; without JavaScript the links
+   open the full-size file). Product videos are slides too (DefaultClean draws them in _ProductDetailsVideos, which the
+   Terrace template doesn't call), and 5.00's 3D model through _Terrace.Gallery3d (theme-overrides/v500).
+   Kept for nopCommerce's attribute script: the first image is #main-product-img-{id} inside
+   #main-product-img-lightbox-anchor-{id} (a value's picture replaces it), and every slide is a .thumb-item with
+   data-pictureid ("show only the combination's pictures" hides the others). The first image is the page's LCP: no
+   lazy loading, fetchpriority high, and the view-transition name the clicked product card gave its own image. *@
+@model ProductDetailsModel
+
+@inject Nop.Core.Domain.Media.MediaSettings mediaSettings
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@{
+    var pictures = Model.PictureModels.Count > 0 ? Model.PictureModels.ToList() : new List<PictureModel> { Model.DefaultPictureModel };
+    var videos = Model.VideoModels ?? new List<VideoModel>();
+    var size = mediaSettings.ProductDetailsPictureSize;
+    var total = pictures.Count + videos.Count;
+    var counterFormat = Tx("Plugins.Themes.Terrace.Store.ImageOf", "Image {0} of {1}");
+}
+<script src="~/Themes/Terrace/Content/js/terrace-product.js" asp-location="Footer"></script>
+
+<div class="t-shell t-gallery picture-gallery@(await Opt("gallerylayout", "grid") == "stack" ? " t-gallery--stack" : null)" data-t-gallery data-t-icons="@Url.Content("~/Themes/Terrace/Content/images/icons.svg")"
+     data-close="@Tx("Plugins.Themes.Terrace.Store.Close", "Close")" data-prev="@Tx("Plugins.Themes.Terrace.Store.Previous", "Previous")"
+     data-next="@Tx("Plugins.Themes.Terrace.Store.Next", "Next")" data-counter="@counterFormat" aria-roledescription="carousel" aria-label="@Tx("Plugins.Themes.Terrace.Store.Gallery", "Product images")">
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsBeforePictures, additionalData = Model })
+    <ul class="t-gallery__track" data-t-gallery-track>
+        @for (var i = 0; i < pictures.Count; i++)
+        {
+            var picture = pictures[i];
+            var first = i == 0;
+            <li class="t-gallery__slide thumb-item" data-pictureid="@picture.Id" aria-roledescription="slide" aria-label="@string.Format(counterFormat, i + 1, total)">
+                <a class="t-gallery__zoom" href="@picture.FullSizeImageUrl" data-t-zoom title="@picture.Title"
+                   id="@(first ? $"main-product-img-lightbox-anchor-{Model.Id}" : null)">
+                    <img class="t-gallery__img" src="@picture.ImageUrl" alt="@picture.AlternateText" width="@size" height="@size" decoding="async"
+                         id="@(first ? $"main-product-img-{Model.Id}" : null)"
+                         loading="@(first ? null : "lazy")" fetchpriority="@(first ? "high" : null)"
+                         style="@(first ? "view-transition-name: t-product-image" : null)" />
+                </a>
+            </li>
+        }
+        @foreach (var video in videos)
+        {
+            <li class="t-gallery__slide t-gallery__slide--video" aria-roledescription="slide">
+                <iframe title="@string.Format(Tx("Plugins.Themes.Terrace.Store.VideoTitle", "Video: {0}"), Model.Name)" src="@video.VideoUrl" width="@video.Width" height="@video.Height" allow="@video.Allow" loading="lazy" allowfullscreen></iframe>
+            </li>
+        }
+        @await Html.PartialAsync("_Terrace.Gallery3d", Model)
+    </ul>
+    @if (videos.Count > 0)
+    {
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsBeforeVideos, additionalData = Model })
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsAfterVideos, additionalData = Model })
+    }
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsAfterPictures, additionalData = Model })
+</div>

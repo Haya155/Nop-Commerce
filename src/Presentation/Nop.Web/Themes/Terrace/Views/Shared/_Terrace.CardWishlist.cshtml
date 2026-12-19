@@ -1,0 +1,7 @@
+@* Card extra for the wishlist button, nopCommerce 4.90 and 5.00: the move-to-wishlist dialog DefaultClean renders
+   in its product box (custom wishlists). *@
+@model ProductOverviewModel
+@if (Model.ProductToWishlist != null)
+{
+    @await Html.PartialAsync("_MoveToWishlistModal", Model.ProductToWishlist)
+}

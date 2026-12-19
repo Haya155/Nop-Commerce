@@ -1,0 +1,17 @@
+@* Terrace: the store's "Shipping & returns" topic (system name ShippingInfo) as one of the product page accordions,
+   every version. Left out when the topic is missing, hidden from this customer or password protected. *@
+@inject Nop.Web.Factories.ITopicModelFactory topicModelFactory
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var topic = await topicModelFactory.PrepareTopicModelBySystemNameAsync("ShippingInfo");
+}
+@if (topic != null && !topic.IsPasswordProtected && !string.IsNullOrWhiteSpace(topic.Body))
+{
+    <details class="t-acc__item">
+        <summary class="t-acc__title"><h2>@Tx("Plugins.Themes.Terrace.Store.ShippingReturns", "Shipping & returns")</h2></summary>
+        <div class="t-acc__body t-prose">@Html.Raw(topic.Body)</div>
+    </details>
+}

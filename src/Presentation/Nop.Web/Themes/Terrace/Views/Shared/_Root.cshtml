@@ -1,0 +1,72 @@
+@* Terrace page frame, every version. Differences from nopCommerce's _Root:
+   - the navigation lives inside the header (_Header → _Terrace.Nav), so there is no separate .header-menu row;
+   - the header and footer span the full width; the page content (.master-wrapper-content) is Terrace's container width
+     (css/pages.css), full width on the homepage, catalog and product pages (t-wide);
+   - AjaxCart is initialised here on every version (4.90 moved it into HeaderLinks, which Terrace replaces);
+   - the cart drawer (_Terrace.CartDrawer) holds nopCommerce's mini cart (#flyout-cart);
+   - the Theme Manager's demo preset switcher (TerraceDemo) at the end of the page. *@
+@inject Nop.Core.Domain.Messages.MessagesSettings messagesSettings
+@inject Microsoft.AspNetCore.Mvc.ViewComponents.IViewComponentSelector viewComponentSelector
+@functions {
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@{
+    Layout = "_Root.Head";
+    // Theme Manager layout options as classes on <html> (css/options.css); this layout runs before _Root.Head writes it.
+    if (await Opt("headerlayout", "classic") == "centered")
+    {
+        NopHtml.AppendPageCssClassParts("t-hdr-centered");
+    }
+    if (!await Opt("stickyheader", true))
+    {
+        NopHtml.AppendPageCssClassParts("t-hdr-static");
+    }
+    // The homepage's first section is a full-width hero and the Theme Manager lays the header over it
+    // ("terrace.header-over", set by the plugin's TerraceHome while the page body rendered, before this layout).
+    if (Context.Items.ContainsKey("terrace.header-over"))
+    {
+        NopHtml.AppendPageCssClassParts("t-hdr-over");
+    }
+    // Dark scheme (Theme Manager > Style): always, or following the visitor's device (styles.src.css, end).
+    switch (await Opt("darkmode", "off"))
+    {
+        case "on": NopHtml.AppendPageCssClassParts("t-dark"); break;
+        case "auto": NopHtml.AppendPageCssClassParts("t-dark-auto"); break;
+    }
+}
+@await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.BodyStartHtmlTagAfter })
+@{ await Html.RenderPartialAsync("_Notifications"); }
+@{ await Html.RenderPartialAsync("_JavaScriptDisabledWarning"); }
+<div class="t-page-frame">
+    @await Component.InvokeAsync(typeof(AdminHeaderLinksViewComponent))
+    @{ await Html.RenderPartialAsync("_Header"); }
+    <script asp-location="Footer">
+        var localized_data = {
+            AjaxCartFailure: "@T("AjaxCart.Failure")"
+        };
+        AjaxCart.init(@messagesSettings.UsePopupNotifications.ToString().ToLowerInvariant(), '.header-links .cart-qty', '.header-links .wishlist-qty', '#flyout-cart', localized_data);
+    </script>
+    @{ await Html.RenderPartialAsync("_Terrace.CartDrawer"); }
+    <main class="master-wrapper-content t-page" id="main">
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ContentBefore })
+
+        @if (IsSectionDefined("Breadcrumb"))
+        {
+            @RenderSection("Breadcrumb")
+        }
+        <div class="master-column-wrapper">
+            @RenderBody()
+        </div>
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ContentAfter })
+    </main>
+    @await Component.InvokeAsync(typeof(FooterViewComponent))
+</div>
+@* The way on from an empty list (wishlist, compare, orders, search …), added by terrace.js. *@
+<template id="t-empty-next"><div class="t-empty__actions"><a class="button-1" href="@Url.Content("~/")">@T("ShoppingCart.ContinueShopping")</a></div></template>
+@await Component.InvokeAsync(typeof(EuCookieLawViewComponent))
+@* The demo store's preset switcher (Theme Manager plugin; nothing unless its demo switcher is on). *@
+@if (viewComponentSelector.SelectComponent("TerraceDemo") != null)
+{
+    @await Component.InvokeAsync("TerraceDemo")
+}
+@await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.BodyEndHtmlTagBefore })

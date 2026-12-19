@@ -1,0 +1,51 @@
+@* Terrace filters (spec §5.2), every version. Source: DefaultClean Catalog/_CatalogFilters (4.70–5.00).
+   A sidebar of collapsible groups from 64rem; below it a bottom sheet opened from the toolbar's "Filters" button,
+   with "Clear all" and "Show N results" (results reload behind the sheet as filters change).
+   The groups (_FilterPriceBox, _FilterSpecsBox, _FilterManufacturerBox) carry markup only: terrace-catalog.js adds the
+   price, specs and ms parameters to nopCommerce's product requests, as DefaultClean's inline scripts did.
+   Without JavaScript the panel is a plain GET form: the options post as repeated specs/ms parameters, which
+   nopCommerce binds as well (the price slider needs JavaScript). *@
+@model CatalogProductsModel
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@if (!Model.PriceRangeFilter.Enabled &&
+     !Model.SpecificationFilter.Enabled &&
+     !Model.ManufacturerFilter.Enabled)
+{
+    return;
+}
+@{
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+    var showText = Tx("Plugins.Themes.Terrace.Store.ShowResults", "Show {0} results");
+}
+<section class="t-shell t-filters" id="t-filters" aria-labelledby="t-filters-title" data-t-filters>
+    <div class="t-filters__head">
+        <h2 class="t-filters__title" id="t-filters-title">@Tx("Plugins.Themes.Terrace.Store.Filters", "Filters")</h2>
+        <button type="button" class="t-iconbtn t-filters__close" data-t-filters-close aria-label="@Tx("Plugins.Themes.Terrace.Store.CloseFilters", "Close filters")">
+            <svg class="t-icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+        </button>
+    </div>
+    <form class="t-filters__form" method="get" data-t-filters-form>
+    <div class="t-filters__body">
+        @if (Model.PriceRangeFilter.Enabled)
+        {
+            @await Html.PartialAsync("_FilterPriceBox", Model.PriceRangeFilter)
+        }
+        @if (Model.SpecificationFilter.Enabled)
+        {
+            @await Html.PartialAsync("_FilterSpecsBox", Model.SpecificationFilter)
+        }
+        @if (Model.ManufacturerFilter.Enabled)
+        {
+            @await Html.PartialAsync("_FilterManufacturerBox", Model.ManufacturerFilter)
+        }
+    </div>
+    <div class="t-filters__foot">
+        <a class="t-btn t-btn--ghost" href="@Context.Request.Path" data-t-clear>@Tx("Plugins.Themes.Terrace.Store.ClearAll", "Clear all")</a>
+        <button type="submit" class="t-btn t-btn--primary" data-t-filters-close data-t-apply data-text="@showText">@string.Format(showText, Model.TotalItems)</button>
+    </div>
+    </form>
+</section>
+<div class="t-sheet-scrim" data-t-filters-scrim></div>

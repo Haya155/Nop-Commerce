@@ -1,0 +1,51 @@
+@* Terrace cart drawer shell (spec §5.6), every version. A modal <dialog> that slides in from the right and holds
+   nopCommerce's mini cart (FlyoutShoppingCart, which Terrace restyles): AjaxCart replaces #flyout-cart after every
+   add, and terrace-cart.js changes quantities and removes lines by posting nopCommerce's own cart form, so no new
+   endpoint is needed. Rendered on every page except checkout; the store's "mini shopping cart" setting turns it off
+   (the cart icon then goes to the cart page, as it does without JavaScript). *@
+@inject IThemeContext themeContext
+@inject Nop.Core.Domain.Orders.ShoppingCartSettings shoppingCartSettings
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    if (string.Equals(controller, "Checkout", StringComparison.OrdinalIgnoreCase))
+    {
+        return;
+    }
+    if (!shoppingCartSettings.MiniShoppingCartEnabled || !await Opt("cartdrawer", true))
+    {
+        // No drawer (Theme Manager): the cart page still gets its folding boxes and quantity buttons.
+        if (string.Equals(controller, "ShoppingCart", StringComparison.OrdinalIgnoreCase))
+        {
+            <script src="~/Themes/Terrace/Content/js/terrace-cart.js" asp-location="Footer"></script>
+        }
+        return;
+    }
+    var themeName = await themeContext.GetWorkingThemeNameAsync();
+    var icons = Url.Content($"~/Themes/{themeName}/Content/images/icons.svg");
+}
+<script src="~/Themes/Terrace/Content/js/terrace-cart.js" asp-location="Footer"></script>
+<dialog class="t-shell t-cart" id="t-cart" data-t-cart aria-labelledby="t-cart-title"
+        data-cart-url="@Url.RouteUrl("ShoppingCart")"
+        data-removed="@Tx("Plugins.Themes.Terrace.Store.CartRemoved", "{0} removed")"
+        data-failure="@T("AjaxCart.Failure")"
+        data-qty-less="@Tx("Plugins.Themes.Terrace.Store.QtyLess", "Decrease quantity")"
+        data-qty-more="@Tx("Plugins.Themes.Terrace.Store.QtyMore", "Increase quantity")">
+    <div class="t-cart__panel">
+        <div class="t-cart__head">
+            <h2 class="t-cart__title" id="t-cart-title" tabindex="-1">@T("ShoppingCart") <span class="t-cart__count" data-t-cart-count></span></h2>
+            <button type="button" class="t-iconbtn" data-t-cart-close aria-label="@Tx("Plugins.Themes.Terrace.Store.Close", "Close")">
+                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+            </button>
+        </div>
+        <p class="t-sr" role="status" data-t-cart-status></p>
+        @await Component.InvokeAsync(typeof(FlyoutShoppingCartViewComponent))
+        <div class="t-cart__toast" data-t-cart-toast hidden>
+            <span data-t-cart-toast-text></span>
+            <button type="button" class="t-cart__undo" data-t-cart-undo>@Tx("Plugins.Themes.Terrace.Store.Undo", "Undo")</button>
+        </div>
+    </div>
+</dialog>

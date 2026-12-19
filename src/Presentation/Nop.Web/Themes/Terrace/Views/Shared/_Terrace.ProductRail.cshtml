@@ -1,0 +1,36 @@
+@* Terrace product rail, every version: a row of product cards that scrolls sideways (snap), with previous/next
+   buttons on wide screens (terrace-product.js shows them when the row overflows). Used for related, also purchased
+   and recently viewed products. ViewData: "t-rail-title" (heading), "t-rail-class" (extra classes for plugins' CSS). *@
+@model IList<ProductOverviewModel>
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var title = ViewData["t-rail-title"] as string;
+    var css = ViewData["t-rail-class"] as string;
+    var id = "t-rail-" + Guid.NewGuid().ToString("N")[..8];
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+}
+@if (Model?.Count > 0)
+{
+    <section class="t-shell t-rail @css" data-t-rail aria-labelledby="@id">
+        <div class="t-rail__head">
+            <h2 class="t-section-title title" id="@id">@title</h2>
+            <div class="t-rail__arrows" data-t-rail-arrows hidden>
+                <button type="button" class="t-iconbtn t-rail__arrow" data-t-rail-prev aria-label="@Tx("Plugins.Themes.Terrace.Store.Previous", "Previous")">
+                    <svg class="t-icon" aria-hidden="true"><use href="@(icons)#arrow-left"></use></svg>
+                </button>
+                <button type="button" class="t-iconbtn t-rail__arrow" data-t-rail-next aria-label="@Tx("Plugins.Themes.Terrace.Store.Next", "Next")">
+                    <svg class="t-icon" aria-hidden="true"><use href="@(icons)#arrow-right"></use></svg>
+                </button>
+            </div>
+        </div>
+        <ul class="t-rail__track item-grid" data-t-rail-track>
+            @foreach (var product in Model)
+            {
+                <li class="t-rail__item item-box">@await Html.PartialAsync("_ProductBox", product)</li>
+            }
+        </ul>
+    </section>
+}

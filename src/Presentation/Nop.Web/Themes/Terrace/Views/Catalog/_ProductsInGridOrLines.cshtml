@@ -1,0 +1,81 @@
+@* Terrace product grid, every version. Source: DefaultClean Catalog/_ProductsInGridOrLines (4.70–5.00, identical).
+   Also what nopCommerce's AJAX endpoints return, so the result counts travel with it (data-total …) for the toolbar
+   and the "Show N results" button. With JavaScript and AJAX loading, "Load more" (with progress) replaces the pager;
+   the pager stays in the markup for crawlers and for browsers without JavaScript. *@
+@model CatalogProductsModel
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@{
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+    // Theme Manager: "Load more" (default) or page numbers
+    var loadMore = await Opt("catalogpaging", "loadmore") != "pages";
+    var hasMore = loadMore && Model.UseAjaxLoading && Model.HasNextPage;
+    var price = Model.PriceRangeFilter;
+    var filtered = (Model.SpecificationFilter.Enabled && Model.SpecificationFilter.Attributes.Any(a => a.Values.Any(v => v.Selected)))
+        || (Model.ManufacturerFilter.Enabled && Model.ManufacturerFilter.Manufacturers.Any(m => m.Selected))
+        || (price.Enabled && price.SelectedPriceRange?.From != null && price.AvailablePriceRange?.From != null
+            && (price.SelectedPriceRange.From > price.AvailablePriceRange.From || price.SelectedPriceRange.To < price.AvailablePriceRange.To));
+}
+<div class="t-results" data-t-results data-total="@Model.TotalItems" data-last="@Model.LastItem" data-pagenumber="@Model.PageNumber" data-has-more="@(hasMore ? "true" : "false")">
+    @if (!string.IsNullOrEmpty(Model.WarningMessage))
+    {
+        <div class="t-notice warning" role="status">@Model.WarningMessage</div>
+    }
+
+    @if (Model.Products.Count > 0)
+    {
+        @* always the grid, whatever nopCommerce's default view mode (Terrace has no grid/list switch) *@
+        <div class="t-grid" data-t-grid>
+            @foreach (var product in Model.Products)
+            {
+                @await Html.PartialAsync("_ProductBox", product)
+            }
+        </div>
+
+        @if (hasMore)
+        {
+            var percent = Model.TotalItems > 0 ? Model.LastItem * 100 / Model.TotalItems : 100;
+            <div class="t-more" data-t-more>
+                <p class="t-more__text">@string.Format(Tx("Plugins.Themes.Terrace.Store.Showing", "Showing {0} of {1}"), Model.LastItem, Model.TotalItems)</p>
+                <div class="t-more__bar" aria-hidden="true"><span style="inline-size: @(percent)%"></span></div>
+                <button type="button" class="t-btn t-btn--outline t-more__btn" data-t-loadmore data-next="@(Model.PageNumber + 1)">@Tx("Plugins.Themes.Terrace.Store.LoadMore", "Load more")</button>
+            </div>
+        }
+
+        var pager = Html.Pager(Model)
+            .QueryParam("pagenumber")
+            // for search page
+            .BooleanParameterName("advs")
+            .BooleanParameterName("isc")
+            .BooleanParameterName("sid")
+            .RenderEmptyParameters(true);
+
+        @if (!await pager.IsEmpty())
+        {
+            @* With "Load more" the numbered pager is only for crawlers and visitors without script, on every page: the
+               page a "Load more" request brings back (2, 3...) must not show it either. *@
+            <nav class="t-pager pager @(loadMore && Model.UseAjaxLoading ? "is-replaced" : null)" aria-label="@Tx("Plugins.Themes.Terrace.Store.Pages", "Pages")">
+                @pager
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="t-empty no-result" role="status">
+            <svg class="t-empty__art" aria-hidden="true"><use href="@(icons)#leaf"></use></svg>
+            @if (filtered)
+            {
+                <h2 class="t-empty__title">@Tx("Plugins.Themes.Terrace.Store.NoResultsTitle", "Nothing matches these filters")</h2>
+                <p class="t-empty__text">@Tx("Plugins.Themes.Terrace.Store.NoResultsText", "Remove a filter to see more products.")</p>
+                @await Html.PartialAsync("_Terrace.FilterChips", Model)
+            }
+            else if (!string.IsNullOrEmpty(Model.NoResultMessage))
+            {
+                <p class="t-empty__title">@Model.NoResultMessage</p>
+            }
+        </div>
+    }
+</div>

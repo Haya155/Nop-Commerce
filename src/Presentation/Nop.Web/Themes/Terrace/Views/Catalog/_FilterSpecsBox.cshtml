@@ -1,0 +1,32 @@
+@* Terrace specification filters, every version. Source: DefaultClean Catalog/_FilterSpecsBox (4.70–5.00). One
+   collapsible group per attribute; options with a colour square show as swatches. *@
+@model SpecificationFilterModel
+
+@foreach (var attr in Model.Attributes)
+{
+    var isColor = attr.Values.Any(x => !string.IsNullOrEmpty(x.ColorSquaresRgb));
+    <details class="t-fgroup product-spec-filter" open>
+        <summary class="t-fgroup__title">@attr.Name</summary>
+        <div class="t-fgroup__body">
+            <ul class="t-options @(isColor ? "t-options--swatch" : null)">
+                @foreach (var value in attr.Values)
+                {
+                    <li>
+                        <input class="t-option__input" id="attribute-option-@value.Id" type="checkbox" name="specs" value="@value.Id" data-option-id="@value.Id" data-t-spec data-label="@value.Name" checked="@value.Selected" />
+                        @if (string.IsNullOrEmpty(value.ColorSquaresRgb))
+                        {
+                            <label class="t-option" for="attribute-option-@value.Id"><span class="t-option__box" aria-hidden="true"></span><span class="t-option__name">@value.Name</span></label>
+                        }
+                        else
+                        {
+                            <label class="t-option t-option--swatch" for="attribute-option-@value.Id">
+                                <span class="t-swatch" style="--swatch: @(value.ColorSquaresRgb);" aria-hidden="true"></span>
+                                <span class="t-option__name">@value.Name</span>
+                            </label>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </details>
+}

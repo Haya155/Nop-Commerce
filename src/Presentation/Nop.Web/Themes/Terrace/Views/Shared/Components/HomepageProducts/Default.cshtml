@@ -1,0 +1,9 @@
+@* Terrace: nopCommerce's homepage products ("Show on home page") as a sideways row, every version (DefaultClean
+   Components/HomepageProducts, 4.70–5.00: same model). Shown when the store has no Theme Manager sections. *@
+@model IList<ProductOverviewModel>
+@if (Model.Count > 0)
+{
+    ViewData["t-rail-title"] = T("Homepage.Products").Text;
+    ViewData["t-rail-class"] = "t-rail--home home-page-product-grid";
+    @await Html.PartialAsync("_Terrace.ProductRail", Model)
+}

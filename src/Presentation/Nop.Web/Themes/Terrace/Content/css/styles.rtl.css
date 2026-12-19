@@ -1,0 +1,400 @@
+/* Day & Leaf / Terrace RTL overrides. */
+html[dir="rtl"] { direction: rtl; text-align: right; }
+html[dir="rtl"] body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+html[dir="rtl"] body,
+html[dir="rtl"] .t-page,
+html[dir="rtl"] .t-page-frame,
+html[dir="rtl"] .t-header,
+html[dir="rtl"] .t-header__inner,
+html[dir="rtl"] .t-nav,
+html[dir="rtl"] .t-nav__list,
+html[dir="rtl"] .footer,
+html[dir="rtl"] .product-grid,
+html[dir="rtl"] .item-grid,
+html[dir="rtl"] .product-list,
+html[dir="rtl"] .product-details-page,
+html[dir="rtl"] .cart,
+html[dir="rtl"] .checkout-page,
+html[dir="rtl"] .customer-pages { direction: rtl; }
+html[dir="rtl"] .t-header__inner,
+html[dir="rtl"] .t-nav__list,
+html[dir="rtl"] .header-links,
+html[dir="rtl"] .footer,
+html[dir="rtl"] .product-grid,
+html[dir="rtl"] .item-grid { text-align: right; }
+html[dir="rtl"] .t-nav__submenu,
+html[dir="rtl"] .t-nav__dropdown,
+html[dir="rtl"] .header-links .flyout-cart,
+html[dir="rtl"] .t-cart-drawer,
+html[dir="rtl"] .t-menu-drawer { inset-inline-start: auto; inset-inline-end: 0; text-align: right; }
+html[dir="rtl"] .t-page .page-title,
+html[dir="rtl"] .t-page .buttons,
+html[dir="rtl"] .t-page .inputs,
+html[dir="rtl"] .t-page .form-fields,
+html[dir="rtl"] .t-page .product-essential,
+html[dir="rtl"] .t-page .product-overview,
+html[dir="rtl"] .t-page .order-progress { direction: rtl; }
+html[dir="rtl"] .t-page input,
+html[dir="rtl"] .t-page select,
+html[dir="rtl"] .t-page textarea { text-align: right; }
+html[dir="rtl"] .t-page .button-1,
+html[dir="rtl"] .t-page .button-2,
+html[dir="rtl"] .t-page input[type="submit"],
+html[dir="rtl"] .t-page input[type="button"] { justify-content: center; text-align: center; }
+html[dir="rtl"] .t-page table th,
+html[dir="rtl"] .t-page table td,
+html[dir="rtl"] .t-page .data-table th,
+html[dir="rtl"] .t-page .data-table td,
+html[dir="rtl"] .t-page .cart th,
+html[dir="rtl"] .t-page .cart td { text-align: right; }
+html[dir="rtl"] .t-page .pager,
+html[dir="rtl"] .t-page .category-grid,
+html[dir="rtl"] .t-page .sub-category-grid { direction: rtl; }
+html[dir="rtl"] .t-page .product-box,
+html[dir="rtl"] .t-page .item-box,
+html[dir="rtl"] .t-page .product-item { text-align: right; }
+html[dir="rtl"] .t-page .product-item .picture,
+html[dir="rtl"] .t-page .product-box .picture { text-align: center; }
+html[dir="rtl"] .t-page .block-account-navigation .list :is(li.active>a,a.active) { box-shadow: inset -3px 0 0 var(--color-accent); }
+@media (max-width: 1023px) { html[dir="rtl"] .t-nav__mobile, html[dir="rtl"] .t-menu-drawer { direction: rtl; text-align: right; } }
+@media (max-width: 767px) { html[dir="rtl"] .t-page { padding-inline: 16px; } html[dir="rtl"] .t-page .page-title { align-items: flex-start; text-align: right; } }
+
+/* ===================================
+   Day & Leaf - Hero & Responsive Fix
+   =================================== */
+
+/* Arabic hero: keep text on the left */
+html[dir="rtl"] .t-hero--full .t-hero__content {
+  direction: ltr;
+  justify-items: start;
+  align-items: center;
+}
+
+html[dir="rtl"] .t-hero--full .t-hero__box {
+  direction: rtl;
+  text-align: right;
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+}
+
+html[dir="rtl"] .t-hero__title {
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+
+html[dir="rtl"] .t-hero__text {
+  line-height: 1.8;
+}
+
+/* Mobile responsive - both languages */
+@media (max-width: 767px) {
+
+  .master-wrapper-content,
+  .master-column-wrapper,
+  .center-1,
+  .home-page,
+  .home-page .page-body,
+  .t-home,
+  .t-hero,
+  .t-hero__track,
+  .t-hero__slide {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .t-hero--full .t-hero__slide {
+    min-height: 65svh;
+  }
+
+  .t-hero--full .t-hero__content,
+  html[dir="rtl"] .t-hero--full .t-hero__content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 32px 20px;
+    align-items: end;
+    justify-items: center;
+  }
+
+  .t-hero__box,
+  html[dir="rtl"] .t-hero--full .t-hero__box {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .t-hero__title {
+    font-size: clamp(28px, 8vw, 40px);
+    line-height: 1.3;
+  }
+
+  .t-hero__text {
+    font-size: 15px;
+    line-height: 1.7;
+    margin-inline: auto;
+  }
+
+  .t-hero__buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .t-home img,
+  .t-home video {
+    max-width: 100%;
+  }
+
+  .t-footer {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+
+/* =========================================
+   DAY & LEAF - RESPONSIVE HERO VIDEO
+   ========================================= */
+
+.t-home .t-hero--full {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+  .t-home .t-hero--full .t-hero__track {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .t-home .t-hero--full .t-hero__slide {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: clamp(480px, 42vw, 780px);
+    isolation: isolate;
+  }
+
+  /* Video container */
+  .t-home .t-hero--full .t-hero__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Preserve video proportions */
+  .t-home .t-hero--full video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  /* Text container */
+  .t-home .t-hero--full .t-hero__content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1360px;
+    min-width: 0;
+    margin-inline: auto;
+    padding: clamp(24px, 5vw, 80px);
+    box-sizing: border-box;
+    display: grid;
+    align-items: center;
+    justify-items: start;
+    direction: ltr;
+  }
+
+.t-home .t-hero__box {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+html[dir="rtl"] .t-home .t-hero__box {
+  direction: rtl;
+  text-align: right;
+}
+
+.t-home .t-hero__title {
+  font-size: clamp(32px, 4.5vw, 68px);
+  line-height: 1.25;
+}
+
+.t-home .t-hero__text {
+  font-size: clamp(15px, 1.3vw, 19px);
+  line-height: 1.8;
+}
+
+.t-home .t-hero__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* TABLETS */
+@media (min-width: 768px) and (max-width: 1024px) {
+
+  .t-home .t-hero--full .t-hero__slide {
+    min-height: clamp(480px, 65svh, 720px);
+  }
+
+  .t-home .t-hero--full .t-hero__content {
+    padding: 40px 32px;
+    align-items: end;
+    justify-items: center;
+  }
+
+  .t-home .t-hero__box,
+  html[dir="rtl"] .t-home .t-hero__box {
+    max-width: 600px;
+    text-align: center;
+  }
+
+  .t-home .t-hero__title {
+    font-size: clamp(36px, 5vw, 48px);
+  }
+
+  .t-home .t-hero__buttons {
+    justify-content: center;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 767px) {
+
+  .t-home .t-hero--full .t-hero__slide {
+    min-height: clamp(420px, 68svh, 640px);
+  }
+
+  .t-home .t-hero--full .t-hero__content {
+    padding: 28px 20px;
+    align-items: end;
+    justify-items: center;
+  }
+
+  .t-home .t-hero__box,
+  html[dir="rtl"] .t-home .t-hero__box {
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .t-home .t-hero__title {
+    font-size: clamp(26px, 7vw, 38px);
+    line-height: 1.35;
+  }
+
+  .t-home .t-hero__text {
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  .t-home .t-hero__buttons {
+    justify-content: center;
+  }
+}
+
+/* SMALL PHONES */
+@media (max-width: 360px) {
+
+  .t-home .t-hero--full .t-hero__content {
+    padding: 24px 14px;
+  }
+
+  .t-home .t-hero__title {
+    font-size: 26px;
+  }
+
+  .t-home .t-hero__text {
+    font-size: 13px;
+  }
+}
+
+/* PHONES IN LANDSCAPE */
+@media (max-height: 500px) and (orientation: landscape) {
+
+  .t-home .t-hero--full .t-hero__slide {
+    min-height: 380px;
+  }
+
+  .t-home .t-hero--full .t-hero__content {
+    padding: 24px;
+  }
+
+  .t-home .t-hero__title {
+    font-size: 30px;
+  }
+}
+
+/* Day & Leaf - Full video on mobile and tablet */
+
+@media (max-width: 1024px) {
+
+  .t-home .t-hero--full .t-hero__slide {
+    display: flex !important;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .t-home .t-hero--full .t-hero__media {
+    position: relative !important;
+    inset: auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .t-home .t-hero--full video {
+    display: block;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: auto;
+    object-fit: contain !important;
+  }
+
+  .t-home .t-hero--full .t-hero__content {
+    position: relative !important;
+    inset: auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 24px 20px;
+    background: #344634;
+    color: #ffffff;
+    justify-items: center;
+    align-items: center;
+  }
+
+  .t-home .t-hero__box,
+  html[dir="rtl"] .t-home .t-hero__box {
+    width: 100%;
+    max-width: 600px;
+    text-align: center;
+  }
+
+  .t-home .t-hero__title {
+    font-size: clamp(28px, 5vw, 44px);
+    color: #ffffff;
+  }
+
+  .t-home .t-hero__text {
+    color: #ffffff;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+}

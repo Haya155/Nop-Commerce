@@ -1,0 +1,257 @@
+@* Terrace product card (spec §5.3), every version. Source: DefaultClean Shared/_ProductBox (4.70–5.00): same AjaxCart
+   calls and the three ProductBoxAddinfo widget zones.
+   - Image 4:5 with the product's second photo on hover; the image gets a view-transition name when clicked
+     (terrace-catalog.js), for the morph into the product page.
+   - Badges: sale (−%), new, low stock and out of stock (only when the product shows its stock), plus a product tag
+     "badge:Text" for a custom one.
+   - Colour swatches (up to 5, then +N) from the first colour or image-square attribute; hovering one shows the
+     attribute value's own picture.
+   - Quick add: nopCommerce's catalog add-to-cart; products that need options are sent to their page by nopCommerce.
+   4.90+ adds the move-to-wishlist dialog through _Terrace.CardWishlist (theme-overrides/v490-500). *@
+@model ProductOverviewModel
+
+@using Nop.Core.Domain.Catalog
+@using Nop.Core.Domain.Media
+@using Nop.Core.Domain.Orders
+@using Nop.Core.Domain.Tax
+
+@inject CatalogSettings catalogSettings
+@inject MediaSettings mediaSettings
+@inject IWorkContext workContext
+@inject Nop.Services.Catalog.IProductService productService
+@inject Nop.Services.Catalog.IProductAttributeService productAttributeService
+@inject Nop.Services.Catalog.IProductTagService productTagService
+@inject Nop.Services.Media.IPictureService pictureService
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+    const int MaxSwatches = 5;
+}
+@{
+    var productUrl = await NopUrl.RouteGenericUrlAsync<Product>(new { SeName = Model.SeName });
+    var thumbSize = mediaSettings.ProductThumbPictureSize;
+    // Theme Manager: second picture on hover, swatches, quick add, "only N left" (0 = off)
+    var lowStock = int.TryParse(await Opt("cardlowstock", "5"), out var threshold) ? threshold : 5;
+    var quickAdd = await Opt("cardquickadd", true);
+    var picture = Model.PictureModels.FirstOrDefault();
+
+    // second photo for the hover: nopCommerce passes every picture only when "display all pictures" is on
+    string altImage = null;
+    if (!await Opt("cardhoverimage", true))
+    {
+        // off in the Theme Manager
+    }
+    else if (Model.PictureModels.Count > 1)
+    {
+        altImage = Model.PictureModels[1].ImageUrl;
+    }
+    else
+    {
+        var pictures = await pictureService.GetPicturesByProductIdAsync(Model.Id, 2);
+        if (pictures.Count > 1)
+        {
+            altImage = (await pictureService.GetPictureUrlAsync(pictures[1], thumbSize)).Url;
+        }
+    }
+
+    var product = await productService.GetProductByIdAsync(Model.Id);
+
+    // badges
+    var badges = new List<(string Css, string Text, string Label)>();
+    var price = Model.ProductPrice;
+    if (price.OldPriceValue > 0 && price.PriceValue > 0 && price.OldPriceValue > price.PriceValue)
+    {
+        var off = (int)Math.Round((price.OldPriceValue.Value - price.PriceValue.Value) * 100 / price.OldPriceValue.Value);
+        if (off > 0)
+        {
+            badges.Add(("sale", $"−{off}%", Tx("Plugins.Themes.Terrace.Store.Sale", "Sale")));
+        }
+    }
+    if (Model.MarkAsNew)
+    {
+        badges.Add(("new", Tx("Plugins.Themes.Terrace.Store.New", "New"), null));
+    }
+    var outOfStock = false;
+    if (product != null && product.ProductType == ProductType.SimpleProduct && product.DisplayStockAvailability
+        && product.ManageInventoryMethod == ManageInventoryMethod.ManageStock)
+    {
+        var stock = await productService.GetTotalStockQuantityAsync(product);
+        if (stock <= 0 && product.BackorderMode == BackorderMode.NoBackorders)
+        {
+            outOfStock = true;
+            badges.Add(("out", T("Products.Availability.OutOfStock").Text, null));
+        }
+        else if (stock > 0 && stock <= lowStock)
+        {
+            badges.Add(("low", string.Format(Tx("Plugins.Themes.Terrace.Store.OnlyLeft", "Only {0} left"), stock), null));
+        }
+    }
+    if (product != null)
+    {
+        foreach (var tag in await productTagService.GetAllProductTagsByProductIdAsync(product.Id))
+        {
+            if (tag.Name?.StartsWith("badge:", StringComparison.OrdinalIgnoreCase) == true && tag.Name.Length > 6)
+            {
+                badges.Add(("custom", tag.Name[6..].Trim(), null));
+            }
+        }
+    }
+
+    // swatches from the first colour / image-square attribute
+    var swatches = new List<(string Name, string Color, string Image, string Picture)>();
+    var moreSwatches = 0;
+    foreach (var mapping in await Opt("cardswatches", true)
+        ? await productAttributeService.GetProductAttributeMappingsByProductIdAsync(Model.Id)
+        : Array.Empty<ProductAttributeMapping>())
+    {
+        if (mapping.AttributeControlType != AttributeControlType.ColorSquares && mapping.AttributeControlType != AttributeControlType.ImageSquares)
+        {
+            continue;
+        }
+        var values = await productAttributeService.GetProductAttributeValuesAsync(mapping.Id);
+        foreach (var value in values.Take(MaxSwatches))
+        {
+            string image = null, swap = null;
+            if (mapping.AttributeControlType == AttributeControlType.ImageSquares && value.ImageSquaresPictureId > 0)
+            {
+                var square = await pictureService.GetPictureByIdAsync(value.ImageSquaresPictureId);
+                if (square != null)
+                {
+                    image = (await pictureService.GetPictureUrlAsync(square, 48)).Url;
+                }
+            }
+            var valuePicture = (await productAttributeService.GetProductAttributeValuePicturesAsync(value.Id)).FirstOrDefault();
+            if (valuePicture != null)
+            {
+                var p = await pictureService.GetPictureByIdAsync(valuePicture.PictureId);
+                if (p != null)
+                {
+                    swap = (await pictureService.GetPictureUrlAsync(p, thumbSize)).Url;
+                }
+            }
+            swatches.Add((value.Name, value.ColorSquaresRgb, image, swap));
+        }
+        moreSwatches = Math.Max(0, values.Count - MaxSwatches);
+        break;
+    }
+
+    var addToCartUrl = price.ForceRedirectionAfterAddingToCart
+        ? Url.RouteUrl("AddProductToCart-Catalog", new { productId = Model.Id, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart, quantity = 1, forceredirection = true })
+        : Url.RouteUrl("AddProductToCart-Catalog", new { productId = Model.Id, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart, quantity = 1 });
+    var addToWishlistUrl = Url.RouteUrl("AddProductToCart-Catalog", new { productId = Model.Id, shoppingCartTypeId = (int)ShoppingCartType.Wishlist, quantity = 1 });
+    var addToCompareUrl = Url.RouteUrl("AddProductToCompare", new { productId = Model.Id });
+
+    var addToCartText = T("ShoppingCart.AddToCart").Text;
+    if (price.IsRental) { addToCartText = T("ShoppingCart.Rent").Text; }
+    if (price.AvailableForPreOrder) { addToCartText = T("ShoppingCart.PreOrder").Text; }
+
+    var reviews = Model.ReviewOverviewModel;
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+}
+<article class="t-card product-item @(altImage != null ? "has-alt" : null) @(outOfStock ? "is-out" : null)" data-productid="@Model.Id">
+    <div class="t-card__media">
+        <a class="t-card__image" href="@productUrl" tabindex="-1" aria-hidden="true">
+            <img class="t-card__img" src="@picture?.ImageUrl" alt="" width="@thumbSize" height="@thumbSize" loading="lazy" decoding="async" data-t-vt />
+            @if (altImage != null)
+            {
+                <img class="t-card__img t-card__img--alt" src="@altImage" alt="" width="@thumbSize" height="@thumbSize" loading="lazy" decoding="async" />
+            }
+        </a>
+        @if (badges.Count > 0)
+        {
+            <ul class="t-card__badges">
+                @foreach (var badge in badges)
+                {
+                    <li class="t-tag t-tag--@badge.Css">
+                        @if (badge.Label != null)
+                        {
+                            <span class="t-sr">@badge.Label </span>
+                        }
+                        @badge.Text
+                    </li>
+                }
+            </ul>
+        }
+        <div class="t-card__actions">
+            @if (!price.DisableWishlistButton)
+            {
+                @await Html.PartialAsync("_Terrace.CardWishlist", Model)
+                <button type="button" class="t-card__action add-to-wishlist-button" aria-label="@T("ShoppingCart.AddToWishlist")" title="@T("ShoppingCart.AddToWishlist")" onclick="AjaxCart.addproducttocart_catalog('@addToWishlistUrl');return false;">
+                    <svg class="t-icon" aria-hidden="true"><use href="@(icons)#heart"></use></svg>
+                </button>
+            }
+            @if (!price.DisableAddToCompareListButton)
+            {
+                <button type="button" class="t-card__action add-to-compare-list-button" aria-label="@T("ShoppingCart.AddToCompareList")" title="@T("ShoppingCart.AddToCompareList")" onclick="AjaxCart.addproducttocomparelist('@addToCompareUrl');return false;">
+                    <svg class="t-icon" aria-hidden="true"><use href="@(icons)#compare"></use></svg>
+                </button>
+            }
+        </div>
+        @if (!price.DisableBuyButton && quickAdd)
+        {
+            <button type="button" class="t-card__add product-box-add-to-cart-button" onclick="AjaxCart.addproducttocart_catalog('@addToCartUrl');return false;"
+                    aria-label="@($"{addToCartText}: {Model.Name}")">
+                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#plus"></use></svg>
+                <span class="t-card__add-text">@addToCartText</span>
+            </button>
+        }
+    </div>
+
+    <div class="t-card__body">
+        @if (swatches.Count > 0)
+        {
+            <ul class="t-card__swatches" aria-label="@string.Format(Tx("Plugins.Themes.Terrace.Store.ColoursAvailable", "{0} colours"), swatches.Count + moreSwatches)">
+                @foreach (var s in swatches)
+                {
+                    <li class="t-dot" title="@s.Name" data-swap="@s.Picture"
+                        style="@(s.Image != null ? $"background-image:url('{s.Image}')" : !string.IsNullOrEmpty(s.Color) ? $"--swatch:{s.Color}" : null)">
+                        <span class="t-sr">@s.Name</span>
+                    </li>
+                }
+                @if (moreSwatches > 0)
+                {
+                    <li class="t-dot-more">+@moreSwatches</li>
+                }
+            </ul>
+        }
+        <h2 class="t-card__title product-title"><a href="@productUrl">@Model.Name</a></h2>
+        @if (catalogSettings.ShowSkuOnCatalogPages && !string.IsNullOrEmpty(Model.Sku))
+        {
+            <p class="t-card__sku sku">@Model.Sku</p>
+        }
+        @if (reviews.AllowCustomerReviews && reviews.TotalReviews > 0)
+        {
+            var average = (decimal)reviews.RatingSum / reviews.TotalReviews;
+            <p class="t-card__rating" title="@string.Format(T("Reviews.TotalReviews").Text, reviews.TotalReviews)">
+                <span class="t-stars" style="--pct: @((int)Math.Round(average * 20))%" aria-hidden="true"></span>
+                <span class="t-card__reviews" aria-hidden="true">(@reviews.TotalReviews)</span>
+                <span class="t-sr">@string.Format(Tx("Plugins.Themes.Terrace.Store.Rating", "Rated {0} out of 5 ({1} reviews)"), average.ToString("0.#"), reviews.TotalReviews)</span>
+            </p>
+        }
+        <div class="t-card__desc description" @(catalogSettings.ShowShortDescriptionOnCatalogPages ? null : "data-short-description=none")>
+            @Html.Raw(Model.ShortDescription)
+        </div>
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBoxAddinfoBefore, additionalData = Model })
+        <div class="t-card__price prices">
+            @if (!string.IsNullOrEmpty(price.OldPrice))
+            {
+                <s class="t-price-old old-price"><span class="t-sr">@Tx("Plugins.Themes.Terrace.Store.WasPrice", "Was")</span> @price.OldPrice</s>
+            }
+            <span class="t-price actual-price @(!string.IsNullOrEmpty(price.OldPrice) ? "is-sale" : null)">@price.Price</span>
+            @if (price.DisplayTaxShippingInfo)
+            {
+                var inclTax = await workContext.GetTaxDisplayTypeAsync() == TaxDisplayType.IncludingTax;
+                <span class="t-card__tax tax-shipping-info">
+                    @T(inclTax ? "Products.Price.TaxShipping.InclTax" : "Products.Price.TaxShipping.ExclTax", await NopUrl.RouteTopicUrlAsync("shippinginfo"))
+                </span>
+            }
+            @if (!string.IsNullOrEmpty(price.BasePricePAngV))
+            {
+                <span class="t-card__base base-price-pangv">@price.BasePricePAngV</span>
+            }
+        </div>
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBoxAddinfoMiddle, additionalData = Model })
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBoxAddinfoAfter, additionalData = Model })
+    </div>
+</article>

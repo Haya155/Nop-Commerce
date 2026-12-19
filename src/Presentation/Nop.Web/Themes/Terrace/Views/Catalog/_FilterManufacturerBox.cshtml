@@ -1,0 +1,17 @@
+@* Terrace manufacturer filter, every version. Source: DefaultClean Catalog/_FilterManufacturerBox (4.70–5.00). *@
+@model ManufacturerFilterModel
+
+<details class="t-fgroup product-manufacturer-filter" open>
+    <summary class="t-fgroup__title">@T("Filtering.ManufacturerFilter")</summary>
+    <div class="t-fgroup__body">
+        <ul class="t-options">
+            @foreach (var manufacturer in Model.Manufacturers)
+            {
+                <li>
+                    <input class="t-option__input" id="attribute-manufacturer-@manufacturer.Value" type="checkbox" name="ms" value="@manufacturer.Value" data-manufacturer-id="@manufacturer.Value" data-t-ms data-label="@manufacturer.Text" checked="@manufacturer.Selected" />
+                    <label class="t-option" for="attribute-manufacturer-@manufacturer.Value"><span class="t-option__box" aria-hidden="true"></span><span class="t-option__name">@manufacturer.Text</span></label>
+                </li>
+            }
+        </ul>
+    </div>
+</details>

@@ -1,0 +1,158 @@
+@* Terrace category page (spec §5.2), every version. Source: DefaultClean Catalog/CategoryTemplate.ProductsInGridOrLines
+   (4.70–5.00). Same widget zones in the same order; the breadcrumb, description, sub-categories and featured products
+   move into a hero; filters sit in a sidebar (a bottom sheet below 64rem); toolbar and results from the shared
+   catalog partials. JSON-LD through _Terrace.JsonLd (4.70 writes it in the page, 4.80+ in the head). *@
+@model CategoryModel
+
+@using Nop.Core.Domain.Catalog
+@using Nop.Core.Domain.Common
+@using Nop.Core.Domain.Seo
+
+@inject IWebHelper webHelper
+@inject SeoSettings seoSettings
+@inject CommonSettings commonSettings
+@inject Nop.Services.Catalog.ICategoryService categoryService
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    // Search engines show the meta description under the link; when the store left it empty, use the page's own
+    // description (tags stripped, cut at a word near 155 characters), else the name and the first products' names.
+    static string MetaFallback(string meta, string description, string name, IEnumerable<string> products)
+    {
+        if (!string.IsNullOrWhiteSpace(meta)) return meta;
+        var text = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(description ?? "", "<[^>]+>", " "));
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
+        if (text.Length == 0)
+        {
+            var list = string.Join(", ", products.Where(p => !string.IsNullOrWhiteSpace(p)).Take(5));
+            text = list.Length > 0 ? $"{name}: {list}" : name;
+        }
+        if (text.Length <= 160) return text;
+        var cut = text.LastIndexOf(' ', 155);
+        return text[..(cut > 80 ? cut : 155)].TrimEnd(',', ';', ':', ' ') + "…";
+    }
+}
+@{
+    Layout = "_Terrace.Catalog";
+
+    NopHtml.AddTitleParts(!string.IsNullOrEmpty(Model.MetaTitle) ? Model.MetaTitle : Model.Name);
+    NopHtml.AddMetaDescriptionParts(MetaFallback(Model.MetaDescription, Model.Description, Model.Name, Model.CatalogProductsModel?.Products?.Select(p => p.Name) ?? Enumerable.Empty<string>()));
+    NopHtml.AddMetaKeywordParts(Model.MetaKeywords);
+    NopHtml.AppendPageCssClassParts("html-category-page");
+
+    if (seoSettings.CanonicalUrlsEnabled)
+    {
+        var categoryUrl = (await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = Model.SeName }, webHelper.GetCurrentRequestProtocol())).ToLowerInvariant();
+        NopHtml.AddCanonicalUrlParts(categoryUrl, seoSettings.QueryStringInCanonicalUrlsEnabled);
+    }
+
+    // nopCommerce returns its "no image" placeholder when a category has no picture; the hero shows only real ones.
+    var category = await categoryService.GetCategoryByIdAsync(Model.Id);
+    var hasBanner = category?.PictureId > 0 && !string.IsNullOrEmpty(Model.PictureModel?.ImageUrl);
+    var catalog = Model.CatalogProductsModel;
+    var hasFilters = catalog.PriceRangeFilter.Enabled || catalog.SpecificationFilter.Enabled || catalog.ManufacturerFilter.Enabled;
+}
+@await Html.PartialAsync("_Terrace.JsonLd", Model.JsonLd)
+
+<div class="t-shell t-cat category-page" data-t-catalog>
+    <header class="t-cat__hero t-container">
+        @if (Model.DisplayCategoryBreadcrumb)
+        {
+            <nav class="t-crumbs" aria-label="@Tx("Plugins.Themes.Terrace.Store.Breadcrumb", "Breadcrumb")">
+                <ol>
+                    <li><a href="@Url.RouteUrl("Homepage")">@T("Categories.Breadcrumb.Top")</a></li>
+                    @foreach (var cat in Model.CategoryBreadcrumb)
+                    {
+                        if (cat.Id == Model.Id)
+                        {
+                            <li><span aria-current="page">@cat.Name</span></li>
+                        }
+                        else
+                        {
+                            <li><a href="@(await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = cat.SeName }))">@cat.Name</a></li>
+                        }
+                    }
+                </ol>
+            </nav>
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsAfterBreadcrumb, additionalData = Model })
+        }
+
+        <div class="t-cat__intro @(hasBanner ? "has-banner" : null)">
+            <div class="t-cat__text">
+                <h1 class="t-cat__title">@Model.Name</h1>
+                @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsTop, additionalData = Model })
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <div class="t-clamp" data-t-clamp>
+                        <div class="t-clamp__body t-prose category-description" id="t-cat-desc">@Html.Raw(Model.Description)</div>
+                        <button type="button" class="t-clamp__toggle" aria-controls="t-cat-desc" aria-expanded="false" hidden
+                                data-more="@Tx("Plugins.Themes.Terrace.Store.ReadMore", "Read more")" data-less="@Tx("Plugins.Themes.Terrace.Store.ReadLess", "Read less")">@Tx("Plugins.Themes.Terrace.Store.ReadMore", "Read more")</button>
+                    </div>
+                }
+            </div>
+            @if (hasBanner)
+            {
+                <figure class="t-cat__banner">
+                    <img src="@Model.PictureModel.ImageUrl" alt="@Model.PictureModel.AlternateText" width="640" height="480" fetchpriority="high" decoding="async" />
+                </figure>
+            }
+        </div>
+
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsBeforeSubcategories, additionalData = Model })
+        @if (Model.SubCategories.Count > 0)
+        {
+            <nav class="t-subcats" aria-label="@Tx("Plugins.Themes.Terrace.Store.Subcategories", "Subcategories")">
+                <ul>
+                    @foreach (var item in Model.SubCategories)
+                    {
+                        var sub = await categoryService.GetCategoryByIdAsync(item.Id);
+                        <li>
+                            <a class="t-subcat" href="@(await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = item.SeName }))">
+                                @if (sub?.PictureId > 0 && !string.IsNullOrEmpty(item.PictureModel?.ImageUrl))
+                                {
+                                    <img src="@item.PictureModel.ImageUrl" alt="" width="40" height="40" loading="lazy" decoding="async" />
+                                }
+                                <span>@item.Name</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </header>
+
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsBeforeFeaturedProducts, additionalData = Model })
+    @if (Model.FeaturedProducts.Count > 0)
+    {
+        <section class="t-featured t-container" aria-labelledby="t-featured-title">
+            <h2 class="t-section-title" id="t-featured-title">@T("Products.FeaturedProducts")</h2>
+            <div class="t-grid t-grid--row">
+                @foreach (var item in Model.FeaturedProducts)
+                {
+                    @await Html.PartialAsync("_ProductBox", item)
+                }
+            </div>
+        </section>
+    }
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsAfterFeaturedProducts, additionalData = Model })
+
+    <div class="t-cat__layout t-container @(hasFilters ? "has-filters" : null)">
+        <div class="t-cat__side">
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.LeftSideColumnBefore })
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsBeforeFilters, additionalData = Model })
+            @await Html.PartialAsync("_CatalogFilters", catalog)
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.LeftSideColumnAfter })
+        </div>
+        <div class="t-cat__main">
+            <div class="page t-scroll-anchor" aria-hidden="true"></div>
+            @await Html.PartialAsync("_CatalogSelectors", catalog)
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsBeforeProductList, additionalData = Model })
+            @{
+                var catalogProductsViewData = new ViewDataDictionary(ViewData);
+                catalogProductsViewData["fetchUrl"] = Html.Raw(Url.RouteUrl("GetCategoryProducts", new { categoryId = Model.Id }));
+            }
+            @await Html.PartialAsync("_CatalogProducts", catalog, catalogProductsViewData)
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.CategoryDetailsBottom, additionalData = Model })
+        </div>
+    </div>
+</div>

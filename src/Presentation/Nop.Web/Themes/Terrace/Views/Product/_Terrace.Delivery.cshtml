@@ -1,0 +1,97 @@
+@* Terrace delivery line (spec §5.4), every version. Replaces DefaultClean Product/_DeliveryInfo in the product page:
+   "Order today, delivered Thu 3 – Mon 7 Dec" when the product's delivery date reads as a number of days or weeks
+   ("1-2 days", "3-5 days", "1 week"; days count as working days), otherwise nopCommerce's own line. The free-shipping
+   note and its script are DefaultClean's (an attribute value can change it). *@
+@model ProductDetailsModel
+
+@using System.Text.RegularExpressions
+
+@inject Nop.Services.Helpers.IDateTimeHelper dateTimeHelper
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+
+    static (int From, int To, bool Weeks)? ParseDays(string text)
+    {
+        var match = Regex.Match(text ?? string.Empty, @"(\d{1,2})\s*(?:(?:-|–|—|to)\s*(\d{1,2}))?\s*(business days?|working days?|days?|weeks?)", RegexOptions.IgnoreCase);
+        if (!match.Success)
+        {
+            return null;
+        }
+        var from = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+        var to = match.Groups[2].Success ? int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture) : from;
+        if (to < from || to > 60)
+        {
+            return null;
+        }
+        return (from, to, match.Groups[3].Value.StartsWith("week", StringComparison.OrdinalIgnoreCase));
+    }
+
+    static DateTime AddWorkingDays(DateTime date, int days)
+    {
+        while (days > 0)
+        {
+            date = date.AddDays(1);
+            if (date.DayOfWeek != DayOfWeek.Saturday && date.DayOfWeek != DayOfWeek.Sunday)
+            {
+                days--;
+            }
+        }
+        return date;
+    }
+}
+@{
+    var showFree = Model.FreeShippingNotificationEnabled && Model.IsFreeShipping;
+    var hasDate = !string.IsNullOrWhiteSpace(Model.DeliveryDate);
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+    string when = null;
+    // Theme Manager off: nopCommerce's own delivery line
+    if (hasDate && await Opt("deliveryline", true) && ParseDays(Model.DeliveryDate) is { } range)
+    {
+        var today = (await dateTimeHelper.ConvertToUserTimeAsync(DateTime.UtcNow, DateTimeKind.Utc)).Date;
+        var first = range.Weeks ? today.AddDays(range.From * 7) : AddWorkingDays(today, range.From);
+        var last = range.Weeks ? today.AddDays(range.To * 7) : AddWorkingDays(today, range.To);
+        var culture = CultureInfo.CurrentCulture;
+        when = first == last
+            ? first.ToString("ddd d MMM", culture)
+            : first.Month == last.Month
+                ? $"{first.ToString("ddd d", culture)} – {last.ToString("ddd d MMM", culture)}"
+                : $"{first.ToString("ddd d MMM", culture)} – {last.ToString("ddd d MMM", culture)}";
+    }
+}
+@if (showFree || hasDate)
+{
+    <div class="t-shell t-delivery delivery">
+        @if (hasDate)
+        {
+            <p class="t-delivery__line delivery-date">
+                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#truck"></use></svg>
+                @if (when != null)
+                {
+                    <span title="@Model.DeliveryDate">@Html.Raw(string.Format(Html.Encode(Tx("Plugins.Themes.Terrace.Store.DeliveredBy", "Order today, delivered {0}")), $"<strong>{Html.Encode(when)}</strong>"))</span>
+                }
+                else
+                {
+                    <span><span class="label">@T("Products.DeliveryDate"):</span> <strong class="value">@Model.DeliveryDate</strong></span>
+                }
+            </p>
+        }
+        @if (showFree)
+        {
+            <p id="free-shipping-@Model.Id" class="t-delivery__free free-shipping">
+                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#check"></use></svg>
+                <span>@T("Products.FreeShipping")</span>
+            </p>
+            <script asp-location="Footer">
+                $(document).on("product_attributes_changed", function (data) {
+                    if (data.changedData.isFreeShipping) {
+                        $("#free-shipping-" + data.changedData.productId).removeClass("invisible");
+                    } else {
+                        $("#free-shipping-" + data.changedData.productId).addClass("invisible");
+                    }
+                });
+            </script>
+        }
+    </div>
+}

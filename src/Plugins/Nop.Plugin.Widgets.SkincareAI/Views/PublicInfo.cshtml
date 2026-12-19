@@ -1,0 +1,141 @@
+
+@using Nop.Core
+@inject IWorkContext workContext
+
+@{
+    var customer = await workContext.GetCurrentCustomerAsync();
+    var language = await workContext.GetWorkingLanguageAsync();
+    var isArabic = language.Rtl;
+
+    string L(string en, string ar) => isArabic ? ar : en;
+}
+
+<div id="dayleaf-ai-widget"
+     data-chat-url="@Url.Content("~/skincare-ai/chat")"
+     data-customer="@customer.Id"
+     data-language="@(isArabic ? "ar" : "en")"
+     dir="@(isArabic ? "rtl" : "ltr")">
+
+    @Html.AntiForgeryToken()
+
+    <button id="dayleaf-ai-launcher"
+            type="button"
+            aria-expanded="false"
+            aria-controls="dayleaf-ai-chat"
+            aria-label="@L("Open AI Assistant", "فتح المساعد الذكي")">
+
+        <span class="dayleaf-ai-tooltip">
+            @L("Need help with your skincare routine? 🌿",
+               "هل تحتاجين مساعدة في اختيار روتين لبشرتك؟ 🌿")
+        </span>
+
+        <img src="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/robot.png")"
+             alt="Day & Leaf AI" />
+
+    </button>
+
+    <section id="dayleaf-ai-chat"
+             aria-label="@L("Skincare Assistant", "مساعد العناية بالبشرة")"
+             hidden>
+
+        <div class="dl-ai-header">
+
+            <img src="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/robot.png")"
+                 alt="" />
+
+            <div class="dl-ai-heading">
+
+                <strong>
+                    @L("Day & Leaf AI", "مساعد Day & Leaf")
+                </strong>
+
+                <small>
+                    @L("Customer Support Assistant",
+                       "مساعد التسوق وخدمة العملاء")
+                </small>
+
+            </div>
+
+            <button id="dl-ai-reset" type="button" aria-label="@L("New chat", "محادثة جديدة")" title="@L("New chat", "محادثة جديدة")">↻</button>
+            <button id="dl-ai-close"
+                    type="button"
+                    aria-label="@L("Close chat", "إغلاق المحادثة")">
+                &times;
+            </button>
+
+        </div>
+
+        <div id="dl-ai-messages"
+             role="log"
+             aria-live="polite">
+
+            <div class="dl-ai-message dl-ai-bot" dir="auto">@L("Hi! 🌿 I'm your personal skincare assistant. How can I help you today?", "مرحباً! 🌿 أنا مساعد التسوق وخدمة العملاء. كيف يمكنني مساعدتك اليوم؟")</div>
+
+        </div>
+
+        <div id="dl-ai-suggestions">
+
+            <button type="button"
+                    data-question="@L("Help me build a skincare routine.", "ساعديني في اختيار روتين مناسب لبشرتي.")">
+
+                @L("Build my skincare routine",
+                   "اختيار روتين مناسب لبشرتي")
+
+            </button>
+
+            <button type="button"
+                    data-question="@L("What skincare routine is suitable for oily skin?", "ما الروتين المناسب للبشرة الدهنية؟")">
+
+                @L("Oily skin routine",
+                   "روتين للبشرة الدهنية")
+
+            </button>
+
+            <button type="button"
+                    data-question="@L("Help me choose skincare products within my budget.", "ساعديني في اختيار منتجات تناسب ميزانيتي.")">
+
+                @L("Products within my budget",
+                   "منتجات تناسب ميزانيتي")
+
+            </button>
+
+        </div>
+
+        <div class="dl-ai-voicebar"><select id="dl-ai-language" aria-label="Voice language"><option value="ar-JO">العربية</option><option value="en-US">English</option></select><span id="dl-ai-status" role="status"></span></div>
+        <form id="dl-ai-form">
+
+            <button type="button" id="dl-ai-mic" title="Voice input" aria-label="Voice input">🎙</button>
+            <button type="button" id="dl-ai-voice" aria-pressed="false" title="Read answers aloud" aria-label="Read answers aloud">🔊</button>
+            <input id="dl-ai-input"
+                   type="text"
+                   maxlength="2000"
+                   autocomplete="off"
+                   dir="auto"
+                   aria-label="@L("Your message", "رسالتك")"
+                   placeholder="@L("Ask me anything about skincare...", "اكتبي سؤالك عن العناية بالبشرة...")"
+                   required />
+
+            <button id="dl-ai-send"
+                    type="submit"
+                    aria-label="@L("Send message", "إرسال الرسالة")">
+                ➤
+            </button>
+
+        </form>
+
+        <div class="dl-ai-footer">
+
+            @L("AI-powered skincare guidance, not medical advice.",
+               "إرشادات بالذكاء الاصطناعي وليست استشارة طبية.")
+
+        </div>
+
+    </section>
+
+</div>
+
+<link rel="stylesheet"
+      href="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/skincare-ai.css")?v=8" />
+
+<script src="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/skincare-ai.js")?v=8"
+        defer></script>

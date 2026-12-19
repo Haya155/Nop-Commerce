@@ -1,0 +1,32 @@
+@* Terrace: nopCommerce's homepage categories ("Show on home page" categories) as large tiles, every version
+   (DefaultClean Components/HomepageCategories, 4.70–5.00: same model). Shown when the store has no Theme Manager
+   sections. *@
+@model IList<CategoryModel>
+@using Nop.Core.Domain.Catalog
+@{
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+    var columns = Model.Count is 3 or 6 ? 3 : Model.Count == 2 ? 2 : 4;
+}
+@if (Model.Count > 0)
+{
+    <section class="t-shell t-sec t-scheme-canvas t-space-medium home-page-category-grid" aria-label="@T("Categories")">
+        <div class="t-container">
+            <ul class="t-tiles" style="--tile-cols:@columns">
+                @foreach (var item in Model)
+                {
+                    <li>
+                        <a class="t-tile" href="@(await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = item.SeName }))">
+                            <span class="t-tile__media@(string.IsNullOrEmpty(item.PictureModel?.ImageUrl) ? " is-empty" : null)">
+                                @if (!string.IsNullOrEmpty(item.PictureModel?.ImageUrl))
+                                {
+                                    <img src="@item.PictureModel.ImageUrl" alt="@item.PictureModel.AlternateText" width="450" height="560" loading="lazy" decoding="async" />
+                                }
+                            </span>
+                            <span class="t-tile__label">@item.Name<svg class="t-icon" aria-hidden="true"><use href="@(icons)#arrow-right"></use></svg></span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+}

@@ -1,0 +1,288 @@
+@* Terrace product page (spec §5.4), every version. Source: DefaultClean Product/ProductTemplate.Simple (4.70–5.00).
+   Same form, element ids, partials and widget zones in the same order, so nopCommerce's scripts (attribute changes,
+   AjaxCart, reviews) and plugins keep working; the page is laid out again around them:
+   - gallery (_ProductDetailsPictures: stacked images on wide screens, a swipe carousel on phones, a lightbox);
+   - an info column that stays in view on wide screens: breadcrumb, title, rating, price, attributes, quantity stepper,
+     add to cart, wishlist / compare / share, delivery line, stock, trust row;
+   - details as accordions (description, specifications, tags, shipping and returns) next to "Will it fit?";
+   - frequently bought together (the product's cross-sells), related, also purchased, reviews, recently viewed;
+   - a bar with the add-to-cart button once the main one scrolls away (bottom on phones, top on wide screens).
+   Version differences live in partials: JSON-LD (_Terrace.JsonLd, 4.70 writes it in the page) and the
+   "compatible with" block (_Terrace.ProductExtra, 4.90+). *@
+@model ProductDetailsModel
+
+@using Nop.Core.Domain.Catalog
+@using Nop.Core.Domain.Seo
+
+@inject IWebHelper webHelper
+@inject SeoSettings seoSettings
+@inject Nop.Services.Html.IHtmlFormatter htmlFormatter
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    async Task<T> Opt<T>(string name, T fallback) => Context.Items["terrace.preview"] is IDictionary<string, string> preview && preview.TryGetValue("terracesettings." + name, out var shown) ? (T)Convert.ChangeType(shown, typeof(T), System.Globalization.CultureInfo.InvariantCulture) : await TerraceSettingService.GetSettingByKeyAsync("terracesettings." + name, fallback, (await TerraceStoreContext.GetCurrentStoreAsync()).Id, true); // the demo switcher's preset first (Theme Manager plugin)
+}
+@{
+    Layout = "_Root";
+
+    NopHtml.AddTitleParts(!string.IsNullOrEmpty(Model.MetaTitle) ? Model.MetaTitle : Model.Name);
+    NopHtml.AddMetaDescriptionParts(Model.MetaDescription);
+    NopHtml.AddMetaKeywordParts(Model.MetaKeywords);
+    NopHtml.AppendPageCssClassParts("html-product-details-page");
+    NopHtml.AppendPageCssClassParts("t-wide");
+
+    if (seoSettings.CanonicalUrlsEnabled)
+    {
+        var productUrl = (await NopUrl.RouteGenericUrlAsync<Product>(new { SeName = Model.SeName }, webHelper.GetCurrentRequestProtocol())).ToLowerInvariant();
+        NopHtml.AddCanonicalUrlParts(productUrl, seoSettings.QueryStringInCanonicalUrlsEnabled);
+    }
+
+    if (seoSettings.OpenGraphMetaTags)
+    {
+        NopHtml.AddHeadCustomParts("<meta property=\"og:type\" content=\"product\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"og:title\" content=\"" + Html.Encode(Model.Name) + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"og:description\" content=\"" + Html.Encode(htmlFormatter.StripTags(Model.MetaDescription)) + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"og:image\" content=\"" + Model.DefaultPictureModel.ImageUrl + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"og:image:url\" content=\"" + Model.DefaultPictureModel.ImageUrl + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"og:url\" content=\"" + webHelper.GetThisPageUrl(false) + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"og:site_name\" content=\"" + Html.Encode(Model.CurrentStoreName) + "\" />");
+    }
+
+    if (seoSettings.TwitterMetaTags)
+    {
+        NopHtml.AddHeadCustomParts("<meta property=\"twitter:card\" content=\"summary\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"twitter:site\" content=\"" + Html.Encode(Model.CurrentStoreName) + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"twitter:title\" content=\"" + Html.Encode(Model.Name) + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"twitter:description\" content=\"" + Html.Encode(htmlFormatter.StripTags(Model.MetaDescription)) + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"twitter:image\" content=\"" + Model.DefaultPictureModel.ImageUrl + "\" />");
+        NopHtml.AddHeadCustomParts("<meta property=\"twitter:url\" content=\"" + webHelper.GetThisPageUrl(false) + "\" />");
+    }
+
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+    var reviews = Model.ProductReviewOverview;
+    var crumbs = Model.Breadcrumb;
+    var addToCart = Model.AddToCart;
+    var canBuy = !addToCart.DisableBuyButton;
+    var hasSpecs = Model.ProductSpecificationModel?.Groups?.Any(g => g.Attributes.Any()) == true;
+    var hasTags = Model.ProductTags?.Any() == true;
+    var thumb = Model.DefaultPictureModel;
+}
+@await Html.PartialAsync("_Terrace.JsonLd", Model.JsonLd)
+@await Html.PartialAsync("_Terrace.JsonLd", crumbs.Enabled ? crumbs.JsonLd : null)
+
+<div class="t-pdp product-details-page" data-t-pdp data-productid="@Model.Id" data-t-icons="@icons"
+     data-less="@Tx("Plugins.Themes.Terrace.Store.QtyLess", "Decrease quantity")" data-more="@Tx("Plugins.Themes.Terrace.Store.QtyMore", "Increase quantity")">
+    <div class="t-container">
+        @if (crumbs.Enabled)
+        {
+            <nav class="t-shell t-crumbs t-pdp__crumbs" aria-label="@Tx("Plugins.Themes.Terrace.Store.Breadcrumb", "Breadcrumb")">
+                <ol>
+                    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBreadcrumbBefore, additionalData = crumbs })
+                    <li><a href="@Url.RouteUrl("Homepage")">@T("Products.Breadcrumb.Top")</a></li>
+                    @foreach (var category in crumbs.CategoryBreadcrumb)
+                    {
+                        <li><a href="@(await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = category.SeName }))">@category.Name</a></li>
+                    }
+                    <li>
+                        <span aria-current="page">@crumbs.ProductName</span>
+                        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBreadcrumbAfter, additionalData = crumbs })
+                    </li>
+                </ol>
+            </nav>
+        }
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsAfterBreadcrumb, additionalData = Model })
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsTop, additionalData = Model })
+
+        <form asp-route="Product" asp-route-sename="@Model.SeName" method="post" id="product-details-form" class="page-body">
+            <article data-productid="@Model.Id">
+                <div class="t-pdp__main product-essential">
+                    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsEssentialTop, additionalData = Model })
+                    <div class="t-pdp__gallery gallery">
+                        @await Html.PartialAsync("_ProductDetailsPictures", Model)
+                    </div>
+
+                    <div class="t-pdp__info overview" data-t-pdp-info>
+                        @await Html.PartialAsync("_Discontinued", Model)
+                        <h1 class="t-pdp__title product-name">@Model.Name</h1>
+                        @* SKU, part number and GTIN right under the name (nopCommerce's partial: its ids are updated when
+                           attributes change the SKU). *@
+                        <div class="t-pdp__ids">@await Html.PartialAsync("_SKU_Man_GTIN_Ven", Model)</div>
+
+                        @if (reviews.AllowCustomerReviews)
+                        {
+                            <div class="t-shell t-pdp__rating product-reviews-overview">
+                                @if (reviews.TotalReviews > 0)
+                                {
+                                    var average = (decimal)reviews.RatingSum / reviews.TotalReviews;
+                                    <a class="t-pdp__stars" href="#t-reviews">
+                                        <span class="t-stars" style="--pct: @((int)Math.Round(average * 20))%" aria-hidden="true"></span>
+                                        <span class="t-pdp__avg" aria-hidden="true">@average.ToString("0.0")</span>
+                                        <span class="t-pdp__count" aria-hidden="true">(@reviews.TotalReviews)</span>
+                                        <span class="t-sr">@string.Format(Tx("Plugins.Themes.Terrace.Store.Rating", "Rated {0} out of 5 ({1} reviews)"), average.ToString("0.#"), reviews.TotalReviews)</span>
+                                    </a>
+                                }
+                                @if (reviews.CanAddNewReview && reviews.CanCurrentCustomerLeaveReview)
+                                {
+                                    <a class="t-pdp__write" href="#addreview">@T(reviews.TotalReviews == 0 ? "Reviews.Overview.First" : "Reviews.Overview.AddNew")</a>
+                                }
+                            </div>
+                        }
+                        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsOverviewTop, additionalData = Model })
+
+                        <div class="t-pdp__price">
+                            @{
+                                var dataDictPrice = new ViewDataDictionary(ViewData);
+                                dataDictPrice.TemplateInfo.HtmlFieldPrefix = $"price_{Model.Id}";
+                            }
+                            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductPriceTop, additionalData = Model })
+                            @await Html.PartialAsync("_ProductPrice", Model.ProductPrice, dataDictPrice)
+                            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductPriceBottom, additionalData = Model })
+                            @await Html.PartialAsync("_ProductTierPrices", Model.TierPrices)
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.ShortDescription))
+                        {
+                            <div class="t-pdp__short t-prose short-description">@Html.Raw(Model.ShortDescription)</div>
+                        }
+
+                        @await Html.PartialAsync("_DownloadSample", Model)
+                        @{
+                            var dataDictAttributes = new ViewDataDictionary(ViewData);
+                            dataDictAttributes.TemplateInfo.HtmlFieldPrefix = $"attributes_{Model.Id}";
+                            var dataDictGiftCard = new ViewDataDictionary(ViewData);
+                            dataDictGiftCard.TemplateInfo.HtmlFieldPrefix = $"giftcard_{Model.Id}";
+                            var dataDictRental = new ViewDataDictionary(ViewData);
+                            dataDictRental.TemplateInfo.HtmlFieldPrefix = $"rental_{Model.Id}";
+                            var dataDictAddToCart = new ViewDataDictionary(ViewData);
+                            dataDictAddToCart.TemplateInfo.HtmlFieldPrefix = $"addtocart_{Model.Id}";
+                            var dataDictAddToWishlist = new ViewDataDictionary(ViewData);
+                            dataDictAddToWishlist.TemplateInfo.HtmlFieldPrefix = $"addtocart_{Model.Id}";
+                        }
+                        <div class="t-pdp__options">
+                            @await Html.PartialAsync("_ProductAttributes", Model, dataDictAttributes)
+                            @await Html.PartialAsync("_GiftCardInfo", Model.GiftCard, dataDictGiftCard)
+                            @await Html.PartialAsync("_RentalInfo", Model, dataDictRental)
+                        </div>
+
+                        <div class="t-pdp__buy" data-t-buy>
+                            @await Html.PartialAsync("_AddToCart", Model.AddToCart, dataDictAddToCart)
+                            @* Without script nopCommerce's button can't add: this one posts the form (options, quantity) to the
+                               Theme Manager plugin (spec §9). *@
+                            @{ var noScriptAdd = Model.AddToCart.DisableBuyButton ? null : Url.RouteUrl("Terrace.NoScriptAddToCart", new { productId = Model.Id }); }
+                            @if (noScriptAdd != null)
+                            {
+                                <noscript>
+                                    <button type="submit" formaction="@noScriptAdd" class="button-1 add-to-cart-button t-noscript-add">@T("ShoppingCart.AddToCart")</button>
+                                </noscript>
+                            }
+                        </div>
+
+                        <div class="t-pdp__actions overview-buttons">
+                            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsInsideOverviewButtonsBefore, additionalData = Model })
+                            @await Html.PartialAsync("_AddToWishlist", Model.AddToCart, dataDictAddToWishlist)
+                            @await Html.PartialAsync("_CompareProductsButton", Model)
+                            @await Html.PartialAsync("_ProductEmailAFriendButton", Model)
+                            <button type="button" class="t-pdp__share" data-t-share hidden
+                                    data-copied="@Tx("Plugins.Themes.Terrace.Store.LinkCopied", "Link copied")">
+                                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#share"></use></svg>
+                                <span>@Tx("Plugins.Themes.Terrace.Store.Share", "Share")</span>
+                            </button>
+                            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsInsideOverviewButtonsAfter, additionalData = Model })
+                        </div>
+
+                        <div class="t-pdp__facts">
+                            @await Html.PartialAsync("_Terrace.Delivery", Model)
+                            @await Html.PartialAsync("_Availability", Model)
+                            @await Html.PartialAsync("_ProductEstimateShipping", Model.ProductEstimateShipping)
+                        </div>
+
+                        @await Html.PartialAsync("_ShareButton", Model)
+
+                        <ul class="t-shell t-pdp__trust">
+                            <li>
+                                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#truck"></use></svg>
+                                <a href="@(await NopUrl.RouteTopicUrlAsync("shippinginfo"))">@Tx("Plugins.Themes.Terrace.Store.ShippingReturns", "Shipping & returns")</a>
+                            </li>
+                            <li>
+                                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#lock"></use></svg>
+                                <span>@Tx("Plugins.Themes.Terrace.Store.SecureCheckout", "Secure checkout")</span>
+                            </li>
+                        </ul>
+
+                        <div class="t-pdp__meta">
+                            @await Html.PartialAsync("_ProductManufacturers", Model.ProductManufacturers)
+                        </div>
+                        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsOverviewBottom, additionalData = Model })
+                    </div>
+                    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsEssentialBottom, additionalData = Model })
+                </div>
+
+                @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsBeforeCollateral, additionalData = Model })
+
+                <section class="t-pdp__details product-collateral" aria-label="@Tx("Plugins.Themes.Terrace.Store.ProductDetails", "Product details")">
+                    <div class="t-shell t-acc">
+                        @if (!string.IsNullOrEmpty(Model.FullDescription))
+                        {
+                            <details class="t-acc__item" open>
+                                <summary class="t-acc__title"><h2>@Tx("Plugins.Themes.Terrace.Store.Description", "Description")</h2></summary>
+                                <div class="t-acc__body t-prose full-description">@Html.Raw(Model.FullDescription)</div>
+                            </details>
+                        }
+                        @if (hasSpecs)
+                        {
+                            <details class="t-acc__item" @(string.IsNullOrEmpty(Model.FullDescription) ? "open" : null)>
+                                <summary class="t-acc__title"><h2>@Tx("Plugins.Themes.Terrace.Store.Specifications", "Specifications")</h2></summary>
+                                <div class="t-acc__body">@await Html.PartialAsync("_ProductSpecifications", Model.ProductSpecificationModel)</div>
+                            </details>
+                        }
+                        @await Html.PartialAsync("_Terrace.ShippingTopic")
+                        @if (hasTags)
+                        {
+                            <details class="t-acc__item">
+                                <summary class="t-acc__title"><h2>@T("Products.Tags")</h2></summary>
+                                <div class="t-acc__body">@await Html.PartialAsync("_ProductTags", Model.ProductTags)</div>
+                            </details>
+                        }
+                    </div>
+                    @await Html.PartialAsync("_Terrace.WillItFit", Model)
+                </section>
+
+                @await Html.PartialAsync("_Terrace.Fbt", Model)
+                @await Component.InvokeAsync(typeof(ProductsAlsoPurchasedViewComponent), new { productId = Model.Id })
+                @await Component.InvokeAsync(typeof(RelatedProductsViewComponent), new { productId = Model.Id })
+                @await Html.PartialAsync("_Terrace.ProductExtra", Model)
+            </article>
+        </form>
+
+        @if (reviews.AllowCustomerReviews)
+        {
+            <section class="t-pdp__reviews" id="t-reviews">
+                <h2 class="t-section-title">@Tx("Plugins.Themes.Terrace.Store.Reviews", "Reviews")</h2>
+                @await Html.PartialAsync("_ProductReviews", Model.ProductReviews)
+            </section>
+        }
+        @await Html.PartialAsync("_Terrace.RecentlyViewed", Model)
+        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductDetailsBottom, additionalData = Model })
+    </div>
+
+    @if (canBuy && await Opt("stickyaddtocart", true))
+    {
+        <div class="t-shell t-buybar" data-t-buybar aria-hidden="true" inert>
+            <div class="t-buybar__inner t-container">
+                @if (!string.IsNullOrEmpty(thumb?.ImageUrl))
+                {
+                    <img class="t-buybar__img" src="@thumb.ImageUrl" alt="" width="48" height="60" loading="lazy" decoding="async" />
+                }
+                <div class="t-buybar__text">
+                    <p class="t-buybar__name">@Model.Name</p>
+                    <p class="t-buybar__options" data-t-buybar-options></p>
+                </div>
+                @if (!Model.ProductPrice.CallForPrice && !Model.ProductPrice.CustomerEntersPrice)
+                {
+                    <p class="t-buybar__price price-value-@Model.Id">@Html.Raw(string.IsNullOrEmpty(Model.ProductPrice.PriceWithDiscount) ? Model.ProductPrice.Price : Model.ProductPrice.PriceWithDiscount)</p>
+                }
+                <button type="button" class="t-btn t-btn--primary t-buybar__btn" data-t-buybar-add>@(addToCart.AvailableForPreOrder ? T("ShoppingCart.PreOrder") : addToCart.IsRental ? T("ShoppingCart.Rent") : T("ShoppingCart.AddToCart"))</button>
+            </div>
+        </div>
+    }
+</div>

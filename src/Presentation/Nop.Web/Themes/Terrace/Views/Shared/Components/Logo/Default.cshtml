@@ -1,0 +1,18 @@
+@* The store's own logo when one is uploaded (Configuration → Settings → General settings); otherwise the store name as
+   a Terrace wordmark. nopCommerce points LogoPath at the theme's Content/images/logo.png when no logo is uploaded;
+   Terrace ships no such file, so that path means "no logo". *@
+@model LogoModel
+@{
+    var hasLogo = !string.IsNullOrEmpty(Model.LogoPath)
+        && !Model.LogoPath.Contains("/Themes/", StringComparison.OrdinalIgnoreCase);
+}
+<a href="@Url.RouteUrl("Homepage")" class="t-logo">
+    @if (hasLogo)
+    {
+        <img alt="@Model.StoreName" src="@Model.LogoPath" />
+    }
+    else
+    {
+        <span class="t-logo__word">@Model.StoreName<span class="t-logo__dot" aria-hidden="true">.</span></span>
+    }
+</a>

@@ -1,0 +1,74 @@
+@* Terrace header (spec §4, §5.1): top bar (announcement + selectors), then logo · navigation · actions, the search
+   overlay and the drawer scrim. Shared by every nopCommerce version; the navigation itself is _Terrace.Nav, which
+   each version layer supplies (TopMenu before 4.90, MainMenu from 4.90). *@
+@inject IThemeContext themeContext
+@inject Microsoft.AspNetCore.Mvc.ViewComponents.IViewComponentSelector viewComponentSelector
+@functions {
+    // Terrace texts come from the Theme Manager plugin; without it the English fallback shows instead of the raw key.
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var themeName = await themeContext.GetWorkingThemeNameAsync();
+    var icons = Url.Content($"~/Themes/{themeName}/Content/images/icons.svg");
+}
+
+@* First stop for the keyboard, before the top bar's links and selectors. *@
+<a class="t-skip" href="#main">@T("Header.SkipNavigation.Text")</a>
+
+<div class="t-topbar t-shell">
+    <div class="t-container t-topbar__row">
+        <div class="t-topbar__message">
+            @* the store's messages from the Theme Manager, then anything a plugin puts in the zone *@
+            @if (viewComponentSelector.SelectComponent("TerraceAnnouncement") != null)
+            {
+                @await Component.InvokeAsync("TerraceAnnouncement")
+            }
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "terrace_announcement" })
+        </div>
+        <div class="t-topbar__selectors">
+            @await Component.InvokeAsync(typeof(TaxTypeSelectorViewComponent))
+            @await Component.InvokeAsync(typeof(CurrencySelectorViewComponent))
+            @await Component.InvokeAsync(typeof(LanguageSelectorViewComponent))
+            @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderSelectors })
+        </div>
+    </div>
+</div>
+
+<header class="t-header t-shell" data-t-header>
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderBefore })
+
+    <div class="t-container t-header__bar">
+        <button type="button" class="t-iconbtn t-header__menu-btn" data-t-menu-open aria-controls="t-nav" aria-expanded="false" aria-label="@Tx("Plugins.Themes.Terrace.Store.OpenMenu", "Open menu")">
+            <svg class="t-icon" aria-hidden="true"><use href="@(icons)#menu"></use></svg>
+        </button>
+
+        <div class="t-header__logo">
+            @await Component.InvokeAsync(typeof(LogoViewComponent))
+        </div>
+
+        @await Html.PartialAsync("_Terrace.Nav")
+
+        <div class="t-header__actions">
+            <button type="button" class="t-iconbtn" data-t-search-open aria-controls="t-search" aria-expanded="false" aria-label="@T("Search")">
+                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#search"></use></svg>
+            </button>
+            @await Component.InvokeAsync(typeof(HeaderLinksViewComponent))
+        </div>
+    </div>
+
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderMiddle })
+
+    <div class="t-search" id="t-search" data-t-search aria-hidden="true">
+        <div class="t-container t-search__inner">
+            <div class="t-search__box search-box store-search-box" role="search">
+                @await Component.InvokeAsync(typeof(SearchBoxViewComponent))
+            </div>
+            <button type="button" class="t-iconbtn" data-t-search-close aria-label="@Tx("Plugins.Themes.Terrace.Store.CloseSearch", "Close search")">
+                <svg class="t-icon" aria-hidden="true"><use href="@(icons)#close"></use></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="t-scrim" data-t-scrim></div>
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderAfter })
+</header>

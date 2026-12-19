@@ -1,0 +1,42 @@
+@* Terrace price filter, every version. Source: DefaultClean Catalog/_FilterPriceBox (4.70–5.00). Two native range
+   inputs on one track plus number fields, instead of the jQuery UI slider: keyboard and touch work natively, and the
+   track mirrors in RTL through CSS. Whole currency units, like DefaultClean's slider. *@
+@model PriceRangeFilterModel
+@using System.Globalization
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+    static string N(decimal d) => d.ToString("0", CultureInfo.InvariantCulture);
+    static string F(decimal d) => d.ToString("0.###", CultureInfo.InvariantCulture);
+}
+@{
+    var min = Math.Floor(Model.AvailablePriceRange?.From ?? 0);
+    var max = Math.Ceiling(Model.AvailablePriceRange?.To ?? 0);
+    var from = Math.Max(min, Math.Floor(Model.SelectedPriceRange?.From ?? min));
+    var to = Math.Min(max, Math.Ceiling(Model.SelectedPriceRange?.To ?? max));
+    var span = max - min;
+}
+@if (span > 0)
+{
+    <details class="t-fgroup price-range-filter" open data-t-price data-min="@N(min)" data-max="@N(max)">
+        <summary class="t-fgroup__title">@T("Filtering.PriceRangeFilter")</summary>
+        <div class="t-fgroup__body">
+            <div class="t-range" style="--f: @F((from - min) / span); --t: @F((to - min) / span);">
+                <div class="t-range__track" aria-hidden="true"><span class="t-range__fill"></span></div>
+                <input type="range" class="t-range__input" min="@N(min)" max="@N(max)" step="1" value="@N(from)" data-t-price-from aria-label="@Tx("Plugins.Themes.Terrace.Store.PriceMin", "Minimum price")" />
+                <input type="range" class="t-range__input" min="@N(min)" max="@N(max)" step="1" value="@N(to)" data-t-price-to aria-label="@Tx("Plugins.Themes.Terrace.Store.PriceMax", "Maximum price")" />
+            </div>
+            <div class="t-range__fields">
+                <label class="t-field">
+                    <span class="t-field__label">@Tx("Plugins.Themes.Terrace.Store.Min", "Min")</span>
+                    <input type="number" inputmode="numeric" min="@N(min)" max="@N(max)" step="1" value="@N(from)" data-t-price-from-field />
+                </label>
+                <span class="t-range__dash" aria-hidden="true">–</span>
+                <label class="t-field">
+                    <span class="t-field__label">@Tx("Plugins.Themes.Terrace.Store.Max", "Max")</span>
+                    <input type="number" inputmode="numeric" min="@N(min)" max="@N(max)" step="1" value="@N(to)" data-t-price-to-field />
+                </label>
+            </div>
+        </div>
+    </details>
+}

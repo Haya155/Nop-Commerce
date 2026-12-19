@@ -1,0 +1,48 @@
+@* Terrace catalog toolbar (spec §5.2), every version. Source: DefaultClean Catalog/_CatalogSelectors (4.70–5.00).
+   Result count, "Filters" (opens the bottom sheet below 64rem), sort and page size; the active-filter chips sit under
+   it. Products always show as the grid (Theme Manager → Catalog → products per row): no grid/list or column switch.
+   Behaviour: Content/js/terrace-catalog.js (it adds orderby, pagesize and viewmode=grid to the product requests). *@
+@model CatalogProductsModel
+
+@functions {
+    string Tx(string key, string fallback) { var text = T(key).Text; return string.Equals(text, key, StringComparison.OrdinalIgnoreCase) ? fallback : text; } // a missing key comes back as the key, lower-cased
+}
+@{
+    var hasFilters = Model.PriceRangeFilter.Enabled || Model.SpecificationFilter.Enabled || Model.ManufacturerFilter.Enabled;
+    if (Model.Products.Count <= 0 && !hasFilters)
+    {
+        return;
+    }
+    var countOne = Tx("Plugins.Themes.Terrace.Store.ProductCountOne", "{0} product");
+    var countMany = Tx("Plugins.Themes.Terrace.Store.ProductCount", "{0} products");
+    var icons = Url.Content("~/Themes/Terrace/Content/images/icons.svg");
+}
+<div class="t-shell t-toolbar product-selectors" data-t-toolbar data-count-one="@countOne" data-count-many="@countMany">
+    @if (hasFilters)
+    {
+        <button type="button" class="t-btn t-btn--outline t-toolbar__filters" data-t-filters-open aria-controls="t-filters" aria-expanded="false">
+            <svg class="t-icon" aria-hidden="true"><use href="@(icons)#sliders"></use></svg>
+            <span>@Tx("Plugins.Themes.Terrace.Store.Filters", "Filters")</span>
+            <span class="t-count" data-t-active-count></span>
+        </button>
+    }
+    <p class="t-toolbar__count" data-t-total-text aria-live="polite">@string.Format(Model.TotalItems == 1 ? countOne : countMany, Model.TotalItems)</p>
+
+    <div class="t-toolbar__end">
+        @if (Model.AllowProductSorting)
+        {
+            <label class="t-select product-sorting">
+                <span class="t-select__label">@T("Catalog.OrderBy")</span>
+                @Html.DropDownList("products-orderby", Model.AvailableSortOptions, new { aria_label = T("Catalog.OrderBy.Label") })
+            </label>
+        }
+        @if (Model.AllowCustomersToSelectPageSize)
+        {
+            <label class="t-select product-page-size">
+                <span class="t-select__label">@T("Catalog.PageSize")</span>
+                @Html.DropDownList("products-pagesize", Model.PageSizeOptions, new { aria_label = T("Catalog.PageSize.Label") })
+            </label>
+        }
+    </div>
+</div>
+@await Html.PartialAsync("_Terrace.FilterChips", Model)

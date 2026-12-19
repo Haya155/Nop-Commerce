@@ -1,0 +1,8 @@
+@* Terrace: "customers who bought this also bought" as a card rail (_Terrace.ProductRail), every version. Source:
+   DefaultClean Shared/Components/ProductsAlsoPurchased/Default (4.70–5.00; the markup differs only in the heading tag). *@
+@model IList<ProductOverviewModel>
+@{
+    ViewData["t-rail-title"] = T("Products.AlsoPurchased").Text;
+    ViewData["t-rail-class"] = "also-purchased-products-grid";
+}
+@await Html.PartialAsync("_Terrace.ProductRail", Model, ViewData)
