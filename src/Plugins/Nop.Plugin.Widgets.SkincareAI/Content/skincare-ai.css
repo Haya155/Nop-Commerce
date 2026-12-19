@@ -370,6 +370,8 @@
 #dayleaf-ai-widget #dl-ai-voice[aria-pressed=true]{background:#a8c5a4;}
 
 .dl-ai-voicebar{display:flex;align-items:center;gap:8px;padding:5px 12px;font-size:12px;color:#477654}.dl-ai-voicebar select{max-width:100px;border:1px solid #b8c9b8;border-radius:8px;padding:4px;background:white;color:#25482d}#dl-ai-mic[aria-pressed=true]{background:#477654;color:white;box-shadow:0 0 0 3px #a8c7a8}#dl-ai-status{flex:1}
+.dl-ai-recording-indicator{width:9px;height:9px;border-radius:50%;background:#b42318;box-shadow:0 0 0 0 rgba(180,35,24,.6);animation:dayleaf-recording-pulse 1.4s infinite;flex:none}.dl-ai-recording-time{font-variant-numeric:tabular-nums;min-width:36px;text-align:center;color:#365b43}
+@keyframes dayleaf-recording-pulse{0%{box-shadow:0 0 0 0 rgba(180,35,24,.6)}70%{box-shadow:0 0 0 7px rgba(180,35,24,0)}100%{box-shadow:0 0 0 0 rgba(180,35,24,0)}}
 
 /* Arabic layout corrections */
 #dayleaf-ai-widget[data-language="ar"] { direction:rtl; left:25px; right:auto; text-align:right; }

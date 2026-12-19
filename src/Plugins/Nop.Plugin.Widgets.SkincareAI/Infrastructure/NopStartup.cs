@@ -15,6 +15,11 @@ public class NopStartup : INopStartup
         services.AddScoped<OllamaService>();
         services.AddMemoryCache();
         services.AddScoped<ProductKnowledgeService>();
+        services.AddScoped<ConversationStateManager>();
+        services.AddScoped<RecommendationEngine>();
+        services.AddScoped<RoutineBuilder>();
+        services.AddScoped<ProductComparisonService>();
+        services.AddScoped<AgentOrchestrator>();
         services.AddScoped<ChatAgentService>();
     }
 

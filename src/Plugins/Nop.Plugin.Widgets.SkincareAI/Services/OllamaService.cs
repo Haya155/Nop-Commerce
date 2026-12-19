@@ -7,7 +7,7 @@ public class OllamaService
     private static object Tool(string name, string description, params (string Name, string Type, string Description)[] fields) =>
         new { type = "function", function = new { name, description, parameters = new { type = "object", properties = fields.ToDictionary(f => f.Name, f => new { type = f.Type, description = f.Description }), required = Array.Empty<string>() } } };
     private static readonly object[] Tools = [
-        Tool("search_products", "Find products or variants; translate Arabic brand and category names to English. Use for availability, cheapest, comparison and details.", ("brand","string","English brand"), ("category","string","Cleansers, Moisturizers, Sunscreens, Serums & Treatments, Gift Boxes"), ("query","string","Distinctive English product name words, not generic category"), ("size","string","Exact size including unit e.g. 150 ml"), ("max_price","number","Exclusive maximum unit price in JOD"), ("cheapest","boolean","Return cheapest available"), ("details","boolean","Include description and specifications")),
+        Tool("search_products", "Find products or variants. Use the requested category as a strict constraint; use skin_type and concern when supplied. Translate Arabic terms to the canonical English values.", ("brand","string","English brand"), ("category","string","Cleansers, Moisturizers, Sunscreens, Serums & Treatments, Gift Boxes"), ("skin_type","string","Dry, Oily, Combination, Sensitive, Normal"), ("concern","string","Exact cosmetic concern when requested"), ("query","string","Distinctive English product name words, not generic category"), ("size","string","Exact size including unit e.g. 150 ml"), ("max_price","number","Maximum unit price in JOD; a budget phrase such as ميزانيتي 20 means at most 20"), ("cheapest","boolean","Return cheapest available"), ("details","boolean","Include description and specifications")),
         Tool("recommend_routine","Recommend skincare or revise previous routine; reuse known skin and budget",("skin","string","Oily, Dry, Combination, Sensitive, Normal"),("budget","number","Budget in JOD, including numbers spoken in Arabic"),("concern","string","Cosmetic concern in English")),
         Tool("explain_routine","Explain previously recommended products or their suitability"),
         Tool("prepare_add","Prepare cart addition, never execute it",("brand","string","English brand"),("category","string","English category"),("query","string","Distinctive English product name"),("size","string","Exact size with unit"),("quantity","integer","Requested count, Arabic dual means 2")),
@@ -37,7 +37,8 @@ public class OllamaService
         Category names must be exactly Cleansers, Serums & Treatments, Moisturizers, Sunscreens, Gift Boxes.
         Do not put category or brand words in query. Query is only distinctive product name words.
         details is true only for explicit description, ingredients, suitability or comparison requests.
-        Beginner skincare, skin type, concerns, or budget for a routine => recommend_routine. Use previous routine fields only for follow-ups.
+        Use recommend_routine ONLY for a complete routine or general skincare recommendations. An explicit product category such as cleanser/غسول, sunscreen/واقي شمس, moisturizer/مرطب or serum/سيروم always uses search_products, even if skin type or budget is also provided.
+        Skin type alone plus "what do you recommend?" / شو بتنصحيني؟ => recommend_routine. A budget phrase is a maximum budget, not an exact price.
         For add requests use prepare_add even if multiple products match. Example: ضيفلي غسول COSRX حجم 150 مل عدد 2 => prepare_add brand COSRX category Cleansers size 150 ml quantity 2, omit query. Never put quantity or size in query. Why these products => explain_routine. Add product => prepare_add. Change pending quantity or size => revise_add.
         Cart contents => view_cart. Delivery => shipping. Payment methods => payment. Coupon => discount. Own order => order. Checkout guidance => shopping.
         Never infer purchase confirmation. Never expose private information. Unrelated or administrative requests => outside.
@@ -51,6 +52,16 @@ public class OllamaService
         if (!message.TryGetProperty("tool_calls", out var calls) || calls.ValueKind != JsonValueKind.Array || calls.GetArrayLength() != 1) return ("clarify", default);
         var f = calls[0].GetProperty("function");
         return (f.GetProperty("name").GetString() ?? "clarify", f.GetProperty("arguments").Clone());
+    }
+
+    public async Task<string> GenerateResponseAsync(string question, string groundedContext, CancellationToken ct)
+    {
+        const string prompt = "You are Day & Leaf's concise bilingual shopping consultant. Answer only from the grounded tool results. Never invent products, prices, ingredients, stock, or actions. Preserve the customer's language. If results are empty, explain the missing constraint and suggest a clearly labelled alternative.";
+        var messages = new[] { new { role = "system", content = prompt }, new { role = "user", content = $"Question:\n{question}\nGrounded results:\n{groundedContext}" } };
+        using var response = await Client.PostAsJsonAsync("api/chat", new { model = "qwen3:8b", stream = false, think = false, messages, options = new { temperature = 0.1, num_ctx = 8192, num_predict = 500 } }, ct);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return doc.RootElement.GetProperty("message").GetProperty("content").GetString() ?? "";
     }
 }
 public class AgentIntent

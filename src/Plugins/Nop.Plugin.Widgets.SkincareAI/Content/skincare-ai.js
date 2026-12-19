@@ -27,27 +27,46 @@
   const lang = document.getElementById("dl-ai-language");
   const status = document.getElementById("dl-ai-status");
   let voiceMode = false, recognition = null, speaking = false;
+  let voiceFinal = "", voiceInterim = "", voiceStartedAt = 0, silenceTimer = null, startTimer = null, elapsedTimer = null, manualStop = false, submitLock = false;
+  const VOICE_MAX_MS = 60000, SILENCE_MS = 5000, START_TIMEOUT_MS = 10000;
+  const voicebar = document.querySelector(".dl-ai-voicebar");
+  const recordingIndicator = document.createElement("span"); recordingIndicator.className = "dl-ai-recording-indicator"; recordingIndicator.hidden = true;
+  const elapsed = document.createElement("span"); elapsed.className = "dl-ai-recording-time"; elapsed.hidden = true; elapsed.textContent = "00:00";
+  if (voicebar) { voicebar.append(recordingIndicator, elapsed); }
   const sayStatus = (ar,en) => { status.textContent = lang.value === "ar-JO" ? ar : en; };
+  const normalizeTranscript = value => value.replace(/\s+/g, " ").trim();
+  function clearVoiceTimers() { clearTimeout(silenceTimer); clearTimeout(startTimer); clearInterval(elapsedTimer); silenceTimer = startTimer = elapsedTimer = null; }
+  function updateVoiceInput() { input.value = normalizeTranscript((voiceFinal + " " + voiceInterim)); input.dispatchEvent(new Event("input", { bubbles:true })); }
+  function endVoiceSession(cancelled) {
+    clearVoiceTimers(); recordingIndicator.hidden = true; elapsed.hidden = true;
+    const r = recognition; recognition = null; if (r) { try { r.abort(); } catch {} }
+    if (cancelled) { voiceFinal = voiceInterim = ""; input.value = ""; }
+  }
   mic.disabled = !Recognition;
   voice.disabled = !window.speechSynthesis;
   function stopVoice() {
-    voiceMode = false; mic.setAttribute("aria-pressed", "false");
-    if (recognition) { const r = recognition; recognition = null; r.abort(); }
+    manualStop = true; voiceMode = false; mic.setAttribute("aria-pressed", "false"); endVoiceSession(true);
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     speaking = false; status.textContent = "";
   }
+  function submitVoice() {
+    if (submitLock) return; const complete = normalizeTranscript(voiceFinal + " " + voiceInterim); if (!complete) { stopVoice(); return; }
+    submitLock = true; manualStop = true; voiceMode = false; mic.setAttribute("aria-pressed", "false"); endVoiceSession(false); sendMessage(complete).finally(() => { submitLock = false; });
+  }
+  function scheduleSilence() { clearTimeout(silenceTimer); silenceTimer = setTimeout(submitVoice, SILENCE_MS); }
   function listen() {
-    if (!voiceMode || recognition || speaking || isSending || chat.hidden) return;
-    const r = new Recognition(); recognition = r;
-    r.lang = lang.value; r.interimResults = true; r.continuous = false;
-    let final = "";
-    r.onresult = e => { let preview = ""; for (let i=0;i<e.results.length;i++) { if(e.results[i].isFinal) final += e.results[i][0].transcript + " "; else preview += e.results[i][0].transcript; } input.value = (final + preview).trim(); };
-    r.onerror = e => { if (recognition !== r) return; stopVoice(); sayStatus("تعذر الاستماع. اضغطي الميكروفون للمحاولة.", "Listening stopped. Tap the mic to retry."); };
-    r.onend = () => { if (recognition !== r) return; recognition = null; if (!voiceMode) return; if(final.trim()) sendMessage(final); else { stopVoice(); sayStatus("لم أسمع كلاماً. حاولي مجدداً.", "No speech heard. Try again."); } };
-    try { r.start(); sayStatus("جاري الاستماع…", "Listening…"); } catch { stopVoice(); }
+    if (!voiceMode || recognition || speaking || isSending || chat.hidden || Date.now() - voiceStartedAt >= VOICE_MAX_MS) return;
+    const r = new Recognition(); recognition = r; r.lang = lang.value; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onstart = () => { clearTimeout(startTimer); sayStatus("عم بسمعك...", "Listening..."); recordingIndicator.hidden = false; elapsed.hidden = false; startTimer = setTimeout(() => { if (!voiceFinal && !voiceInterim) { stopVoice(); sayStatus("ما سمعت كلام، جربي مرة ثانية.", "No speech detected. Try again."); } }, START_TIMEOUT_MS); };
+    r.onspeechstart = () => { clearTimeout(silenceTimer); clearTimeout(startTimer); sayStatus("عم بسمعك...", "Listening..."); };
+    r.onspeechend = () => scheduleSilence();
+    r.onresult = e => { clearTimeout(startTimer); let interim = ""; for (let i=e.resultIndex; i<e.results.length; i++) { const t=e.results[i][0].transcript; if (e.results[i].isFinal) { if (!voiceFinal.endsWith(t.trim())) voiceFinal += " " + t; } else interim += t; } voiceInterim = interim; updateVoiceInput(); scheduleSilence(); };
+    r.onerror = e => { if (recognition !== r) return; if (e.error === "not-allowed" || e.error === "service-not-allowed") { manualStop = true; endVoiceSession(true); voiceMode = false; sayStatus("اسمحي باستخدام الميكروفون.", "Microphone permission is required."); } else if (e.error !== "aborted") { sayStatus("تعذر الاستماع، حاولي مرة أخرى.", "Listening was interrupted. Try again."); } };
+    r.onend = () => { if (recognition !== r) return; recognition = null; if (!voiceMode || manualStop || Date.now() - voiceStartedAt >= VOICE_MAX_MS) { if (voiceFinal) submitVoice(); return; } if (voiceFinal || voiceInterim) { listen(); } else { listen(); } };
+    try { r.start(); } catch { recognition = null; if (voiceMode) setTimeout(listen, 250); }
   }
   voice.addEventListener("click", () => { speakAnswers = !speakAnswers; voice.setAttribute("aria-pressed", String(speakAnswers)); if (!speakAnswers) stopVoice(); });
-  mic.addEventListener("click", () => { if (voiceMode) { stopVoice(); return; } if(isSending || !Recognition) return; voiceMode = true; speakAnswers = !!window.speechSynthesis; voice.setAttribute("aria-pressed", String(speakAnswers)); mic.setAttribute("aria-pressed", "true"); listen(); });
+  mic.addEventListener("click", () => { if (voiceMode) { submitVoice(); return; } if(isSending || !Recognition) return; voiceMode = true; manualStop = false; voiceFinal = voiceInterim = ""; voiceStartedAt = Date.now(); speakAnswers = !!window.speechSynthesis; voice.setAttribute("aria-pressed", String(speakAnswers)); mic.setAttribute("aria-pressed", "true"); elapsedTimer = setInterval(() => { const seconds = Math.floor((Date.now()-voiceStartedAt)/1000); elapsed.textContent = String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0"); if (Date.now()-voiceStartedAt >= VOICE_MAX_MS) submitVoice(); }, 250); listen(); });
   lang.addEventListener("change", stopVoice);
   function readAnswer(answer) {
     if (!speakAnswers || !window.speechSynthesis) { listen(); return; }
