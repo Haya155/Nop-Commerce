@@ -1,80 +1,350 @@
-﻿﻿nopCommerce: free and open-source eCommerce solution
-===========
+# Day & Leaf 🌿
 
-[nopCommerce](https://www.nopcommerce.com/?utm_source=github&utm_medium=content&utm_campaign=homepage) is the best open-source eCommerce platform. nopCommerce is free, and it is the most popular ASP.NET Core shopping cart.
+### Korean Skincare E-Commerce with AI Shopping Assistant
 
-![nopCommerce demo](https://www.nopcommerce.com/images/github/responsive_devices_codeplex.png#v1)
+Day & Leaf is a bilingual e-commerce platform specializing in Korean skincare products, designed to provide customers in Jordan with a personalized, convenient, and intelligent online shopping experience.
 
-### Key features ###
+The project is built using nopCommerce 5.00.2 and enhanced with a customized storefront and an AI-powered shopping assistant.
 
-* The product is being developed and supported by the professional team since 2008.
-* nopCommerce has been downloaded more than 3,000,000 times.
-* The active developer community has more than 250,000 members.
-* nopCommerce runs on .NET 10 with an MS SQL 2012 (or higher) backend database.
-* nopCommerce is cross-platform, and you can run it on Windows, Linux, or Mac.
-* nopCommerce supports Docker out of the box, so you can easily run nopCommerce on a Linux machine.
-* nopCommerce supports PostgreSQL and MySQL databases.
-* nopCommerce fully supports web farms. You can read more about it [here](https://docs.nopcommerce.com/en/developer/tutorials/web-farms.html?utm_source=github&utm_medium=referral&utm_campaign=documentation&utm_content=text).  
-* All methods in nopCommerce are async.
-* nopCommerce supports multi-factor authentication out of the box.
-* Start our [online course for developers](https://nopcommerce.com/training?utm_source=github&utm_medium=referral&utm_campaign=course&utm_content=text) and get the practical and technical skills you need to run and customize nopCommerce websites.
+---
 
-![Logo](https://www.nopcommerce.com/images/github/logos.png#v2)
+## Project Objectives
 
-nopCommerce architecture follows well-known software patterns and the best security practices. The source code is fully customizable. Pluggable and clear architecture makes it easy to develop custom functionality and follow any business requirements.
+- Provide a modern and user-friendly online skincare store.
+- Help customers discover products suitable for their skin type, concerns, and budget.
+- Simplify the shopping experience through artificial intelligence.
+- Support both Arabic and English languages.
+- Provide an integrated e-commerce management system.
 
-Using the latest Microsoft technologies, nopCommerce provides high performance, stability, and security. nopCommerce is also fully compatible with Azure and web farms.
+---
 
-Our clear and detailed [documentation](https://docs.nopcommerce.com/developer/index.html?utm_source=github&utm_medium=referral&utm_campaign=documentation&utm_content=text) and [online course](https://nopcommerce.com/training?utm_source=github&utm_medium=referral&utm_campaign=course&utm_content=text) for developers will help you start with nopCommerce easily.
+## Product Categories
 
+The store includes 64 products across five categories:
 
-### The advantages of working with nopCommerce ###
+| Category | Number of Products |
+|---|---:|
+| Cleansers | 15 |
+| Serums & Treatments | 15 |
+| Moisturizers | 15 |
+| Sunscreens | 15 |
+| Gift Boxes | 4 |
+| **Total** | **64** |
 
-nopCommerce offers powerful [out-of-the-box features](https://www.nopcommerce.com/features?utm_source=github&utm_medium=referral&utm_campaign=features&utm_content=text) for creating an online store of any size and type.
+---
 
-nopCommerce is integrated with all the popular third-party services. You can find thousands of integrations on nopCommerce [Marketplace](https://www.nopcommerce.com/marketplace?utm_source=github&utm_medium=referral&utm_campaign=marketplace&utm_content=text).
+## Key Features
 
-The [Web API plugin](https://www.nopcommerce.com/web-api?utm_source=github&utm_medium=referral&utm_campaign=WebAPI&utm_content=text) by the nopCommerce team lets you build integrations with third-party services or mobile applications using REST. The Web API plugin is available with source code and covers all methods of nopCommerce: backend and frontend. You can read more about it [here](https://www.nopcommerce.com/web-api?utm_source=github&utm_medium=referral&utm_campaign=WebAPI&utm_content=text).
+- Customized storefront and brand identity.
+- Responsive design for desktop, tablet, and mobile devices.
+- Arabic and English language support with RTL layout.
+- Product search, filtering, and categorization.
+- Product size variations and inventory management.
+- Customer registration and account management.
+- Shopping cart and wishlist.
+- Checkout and order management.
+- Delivery across Jordan.
+- Cash on Delivery and PayPal Sandbox integration.
+- Percentage-based and fixed-amount discount coupons.
+- Customized informational and customer support pages.
+- AI-powered shopping assistant.
 
-Friendly members of the [nopCommerce community](https://www.nopcommerce.com/boards?utm_source=github&utm_medium=referral&utm_campaign=forum&utm_content=text) will always help with advice and share their experiences. nopCommerce core development team provides [professional support](https://www.nopcommerce.com/nopcommerce-premium-support-services?utm_source=github&utm_medium=referral&utm_campaign=premium_support&utm_content=text) within 24 hours.
+---
 
+## AI Shopping Assistant
 
-## Store demo ##
+A custom AI plugin was developed and integrated into nopCommerce to provide intelligent customer support and personalized shopping assistance.
 
-Evaluate the functionality and convenience of nopCommerce as a customer and store owner.
+The assistant uses the Qwen 3 model through Ollama and integrates with the store's catalog and business services to provide relevant information.
 
-Front End | Admin area
-----|------
-[![ScreenShot](https://www.nopcommerce.com/images/github/public-demo.png#v1)](https://demo.nopcommerce.com?utm_source=github&utm_medium=referral&utm_campaign=demo_store&utm_content=button) | [![ScreenShot](https://www.nopcommerce.com/images/github/admin-demo.png#v1)](https://admin-demo.nopcommerce.com/admin?utm_source=github&utm_medium=referral&utm_campaign=demo_store&utm_content=button)
+### AI Capabilities
 
+- Search products by name, brand, category, size, and price.
+- Recommend products based on customer preferences.
+- Generate personalized skincare routines.
+- Provide budget-based product recommendations.
+- Answer questions about product prices and availability.
+- Provide shipping, payment, and discount information.
+- Assist customers with shopping cart operations.
+- Provide authenticated customers with order information.
+- Support Arabic and English conversations.
+- Support voice interaction.
+- Maintain conversational context.
+- Restrict responses to store-related topics.
 
-### nopCommerce resources ###
+### AI Architecture
 
-nopCommerce official site: [https://www.nopcommerce.com](https://www.nopcommerce.com/?utm_source=github&utm_medium=referral&utm_campaign=homepage&utm_content=links)
+```text
+Customer
+    │
+    ▼
+AI Chat Interface
+    │
+    ▼
+ASP.NET Core AI Plugin
+    │
+    ▼
+Ollama / Qwen 3
+    │
+    ▼
+Tool Calling
+    │
+    ▼
+nopCommerce Services
+    │
+    ▼
+SQL Server Database
+```
 
-* [Demo store](https://www.nopcommerce.com/demo?utm_source=github&utm_medium=referral&utm_campaign=demo_store&utm_content=links)
-* [Download nopCommerce](https://www.nopcommerce.com/download-nopcommerce?utm_source=github&utm_medium=referral&utm_campaign=download_nop&utm_content=links)
-* [Online course for developers](https://nopcommerce.com/training?utm_source=github&utm_medium=referral&utm_campaign=course&utm_content=links)
-* [Feature list](https://www.nopcommerce.com/features?utm_source=github&utm_medium=referral&utm_campaign=features&utm_content=links)
-* [Web API plugin](https://www.nopcommerce.com/web-api?utm_source=github&utm_medium=referral&utm_campaign=WebAPI&utm_content=links)
-* [nopCommerce documentation](https://docs.nopcommerce.com?utm_source=github&utm_medium=referral&utm_campaign=documentation&utm_content=links)
-* [Community forums](https://www.nopcommerce.com/boards?utm_source=github&utm_medium=referral&utm_campaign=forum&utm_content=links)
-* [Premium support services](https://www.nopcommerce.com/nopcommerce-premium-support-services?utm_source=github&utm_medium=referral&utm_campaign=premium_support&utm_content=links)
-* [Certified developer program](https://www.nopcommerce.com/certified-developer-program?utm_source=github&utm_medium=referral&utm_campaign=certified_developer&utm_content=links)
-* [nopCommerce partners](https://www.nopcommerce.com/partners?utm_source=github&utm_medium=referral&utm_campaign=solution_partners&utm_content=links)
+The AI assistant uses tool calling to connect customer requests with store functionality and retrieve relevant store data.
 
-nopCommerce YouTube: [The Architecture behind the nopCommerce eCommerce Platform](https://www.youtube.com/watch?v=6gLbizzSA9o&list=PLnL_aDfmRHwtJmzeA7SxrpH3-XDY2ue0a)
+---
 
+## Business Model
 
-### Earn with nopCommerce ###
+Day & Leaf follows a Business-to-Consumer (B2C) e-commerce model.
 
-60,000 stores worldwide are powered by nopCommerce, and 10,000 new stores open every year. nopCommerce [solution partners’ directory](https://www.nopcommerce.com/partners?utm_source=github&utm_medium=referral&utm_campaign=solution_partners&utm_content=text_become_partner) gets 80,000+ page views per year from store owners who are looking for a partner to build a store from scratch, migrate from another platform, or improve and customize an existing store.
+The platform focuses on selling Korean skincare products and curated gift boxes directly to customers, with personalized recommendations and AI-powered shopping assistance as its main value proposition.
 
-Become a solution partner of nopCommerce and get new clients – [learn more](https://www.nopcommerce.com/become-partner?utm_source=github&utm_medium=referral&utm_campaign=become-partner&utm_content=learn_more).
+### Value Proposition
 
-Create a new graphical theme or develop a new plugin or integration and sell it on the nopCommerce [Marketplace](https://www.nopcommerce.com/marketplace?utm_source=github&utm_medium=referral&utm_campaign=marketplace&utm_content=text_sell_on_marketplace).
+- Curated Korean skincare products.
+- Personalized skincare recommendations.
+- Intelligent bilingual customer support.
+- Convenient online shopping.
+- Multiple product sizes and gift boxes.
+- Delivery across Jordan.
 
+### Revenue Model
 
-### Contribute ###
+- Individual skincare product sales.
+- Gift box sales.
+- Product bundles.
+- Repeat customer purchases.
 
-As a free and open-source project, we are very grateful to everyone who helps us to develop nopCommerce. Please find more details about the options and bonuses for contributors at [contribute page](https://www.nopcommerce.com/contribute?utm_source=github&utm_medium=referral&utm_campaign=contribute&utm_content=text).
+---
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| nopCommerce 5.00.2 | E-commerce platform |
+| ASP.NET Core / .NET 10 | Backend development |
+| C# | Business logic and plugin development |
+| SQL Server | Database management |
+| Razor Views | Storefront development |
+| HTML5 & CSS3 | User interface and styling |
+| JavaScript | Client-side functionality |
+| Terrace Theme | Storefront customization |
+| Ollama | Local AI model execution |
+| Qwen 3 8B | AI language model |
+| PayPal Sandbox | Online payment testing |
+| Git & GitHub | Version control |
+
+---
+
+## Project Structure
+
+```text
+nopCommerce_5.00.2_Source/
+└── src/
+    ├── Libraries/
+    ├── Plugins/
+    │   └── Nop.Plugin.Widgets.SkincareAI/
+    ├── Presentation/
+    │   └── Nop.Web/
+    │       └── Themes/
+    │           └── Terrace/
+    └── Tests/
+```
+
+### Main Components
+
+- **Libraries:** Core business logic, data access, and application services.
+- **Plugins:** Extensions and custom integrations.
+- **SkincareAI:** Custom AI plugin for product recommendations and customer support.
+- **Presentation:** Web application, controllers, views, and user interface.
+- **Terrace:** Customized storefront theme for Day & Leaf.
+- **Tests:** Automated testing projects.
+
+### AI Plugin Structure
+
+```text
+Nop.Plugin.Widgets.SkincareAI/
+├── Controllers/
+├── Services/
+│   ├── ChatAgentService.cs
+│   └── OllamaService.cs
+├── Views/
+│   └── PublicInfo.cshtml
+├── Content/
+│   ├── robot.png
+│   ├── skincare-ai.css
+│   └── skincare-ai.js
+└── plugin.json
+```
+
+### AI Plugin Components
+
+- **Controllers:** Handle customer chat requests.
+- **ChatAgentService:** Processes requests and executes store-related operations.
+- **OllamaService:** Communicates with the local AI language model.
+- **PublicInfo.cshtml:** Renders the AI assistant interface.
+- **JavaScript:** Handles chat interactions and voice functionality.
+- **CSS:** Provides the assistant's visual styling.
+- **plugin.json:** Defines plugin metadata and configuration.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- .NET 10 SDK
+- Visual Studio with .NET 10 support
+- Microsoft SQL Server
+- SQL Server Management Studio (SSMS)
+- Ollama
+- Qwen 3 8B model
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Haya155/Nop-Commerce.git
+```
+
+Navigate to the project directory:
+
+```bash
+cd Nop-Commerce
+```
+
+### 2. Database Configuration
+
+- Restore the SQL Server database backup provided separately.
+- Configure the database connection locally.
+- Ensure SQL Server is running.
+- Do not commit database credentials to GitHub.
+
+### 3. Install the AI Model
+
+Install Ollama from:
+
+https://ollama.com/
+
+Download the Qwen 3 model:
+
+```bash
+ollama pull qwen3:8b
+```
+
+Verify the installed model:
+
+```bash
+ollama list
+```
+
+Start the Ollama service if it is not already running:
+
+```bash
+ollama serve
+```
+
+The default local Ollama API endpoint is:
+
+```text
+http://localhost:11434
+```
+
+### 4. Build and Run the Application
+
+- Open the nopCommerce solution in Visual Studio.
+- Restore NuGet packages.
+- Build the solution.
+- Set `Nop.Web` as the startup project.
+- Run the application.
+
+Alternatively, from the repository root:
+
+```bash
+cd src/Presentation/Nop.Web
+dotnet restore
+dotnet build
+dotnet run
+```
+
+### 5. Enable the AI Plugin
+
+From the nopCommerce administration panel:
+
+```text
+Administration
+    → Configuration
+    → Local Plugins
+    → SkincareAI
+```
+
+Ensure that the plugin is installed and enabled.
+
+---
+
+## Administration Features
+
+The administration panel allows store administrators to manage:
+
+- Products and categories.
+- Product attributes and specifications.
+- Inventory and stock availability.
+- Customers and customer accounts.
+- Orders and payments.
+- Shipping methods.
+- Discounts and coupon codes.
+- Languages and localization.
+- Store content and informational pages.
+- Themes and plugins.
+
+---
+
+## Security and Privacy
+
+- Customer authentication and authorization.
+- Store-related AI responses.
+- Customer-specific order access.
+- Confirmation before AI-assisted cart additions.
+- Local AI model execution.
+- Sensitive configuration files and database credentials should be excluded from version control.
+
+---
+
+## Project Status
+
+This project was developed as a practical software engineering training project.
+
+PayPal integration operates in Sandbox mode for testing purposes.
+
+Production deployment requires additional configuration, security review, and testing.
+
+---
+
+## Developer
+
+**Haya Ahmad**
+
+Software Engineering Graduate
+
+GitHub: [Haya155](https://github.com/Haya155)
+
+---
+
+## Acknowledgments
+
+- [nopCommerce](https://www.nopcommerce.com/) — Open-source e-commerce platform.
+- [Cartenvo](https://www.cartenvo.com/) — Terrace theme.
+- [Ollama](https://ollama.com/) — Local AI model execution.
+- [Qwen](https://qwenlm.github.io/) — AI language model.
+
+The original nopCommerce and third-party theme licenses and copyright notices remain applicable.
+
+---
+
+**Day & Leaf — Made for Your Glow. 🌿**
