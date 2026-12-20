@@ -1,0 +1,13 @@
+﻿{
+  "Group": "Widgets",
+  "FriendlyName": "Day & Leaf AI Skincare Assistant",
+  "SystemName": "Widgets.SkincareAI",
+  "Version": "1.00",
+  "SupportedVersions": [
+    "5.00"
+  ],
+  "Author": "Day & Leaf",
+  "DisplayOrder": 1,
+  "FileName": "Nop.Plugin.Widgets.SkincareAI.dll",
+  "Description": "AI-powered skincare assistant using Ollama and personalized product recommendations."
+}

@@ -14,6 +14,12 @@
 }
 
 <div class="header-links flex items-center gap-0.5">
+    <style>
+        .t-header .t-header-auth-link { color: var(--color-accent, #556b2f); font-size: .82rem; font-weight: 600; line-height: 1; white-space: nowrap; padding: .45rem .2rem; }
+        .t-header .t-header-auth-link:hover, .t-header .t-header-auth-link:focus-visible { color: var(--color-accent-hover, #3f5223); text-decoration: underline; }
+        .t-header .t-header-auth-link--logout { margin-inline-start: .15rem; }
+        @@media (max-width: 767px) { .t-header .t-header-auth-link { font-size: .76rem; } }
+    </style>
     @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderLinksBefore, additionalData = Model })
 
     @if (Model.AllowPrivateMessages)
@@ -46,12 +52,15 @@
         <a href="@Url.RouteUrl("CustomerInfo")" class="t-iconbtn ico-account" aria-label="@T("Account.MyAccount")" title="@T("Account.MyAccount")">
             <svg class="t-icon" aria-hidden="true"><use href="@(icons)#user"></use></svg>
         </a>
+        <a href="@Url.RouteUrl("CustomerInfo")" class="t-header-auth-link" aria-label="@T("Account.MyAccount")">@T("Account.MyAccount")</a>
+        <a href="@Url.RouteUrl("Logout")" class="t-header-auth-link t-header-auth-link--logout" aria-label="@T("Account.Logout")">@T("Account.Logout")</a>
     }
     else
     {
         <a href="@Url.RouteUrl("Login", new { returnUrl })" class="t-iconbtn ico-login" aria-label="@T("Account.Login")" title="@T("Account.Login")">
             <svg class="t-icon" aria-hidden="true"><use href="@(icons)#user"></use></svg>
         </a>
+        <a href="@Url.RouteUrl("Login", new { returnUrl })" class="t-header-auth-link" aria-label="@T("Account.Login")">@T("Account.Login")</a>
     }
 
     @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderLinksAfter, additionalData = Model })

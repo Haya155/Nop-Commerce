@@ -102,7 +102,10 @@
         </div>
 
         <div class="dl-ai-voicebar"><select id="dl-ai-language" aria-label="Voice language"><option value="ar-JO">العربية</option><option value="en-US">English</option></select><span id="dl-ai-status" role="status"></span></div>
+        <div id="dl-ai-image-preview" hidden><img id="dl-ai-preview-img" alt="" /><button type="button" id="dl-ai-remove-image" aria-label="@L("Remove image", "حذف الصورة")">×</button></div>
+        <input type="file" id="dl-ai-image-file" accept="image/jpeg,image/png,image/webp" hidden />
         <form id="dl-ai-form">
+            <button type="button" id="dl-ai-attach" title="@L("Attach product image", "إرفاق صورة منتج")" aria-label="@L("Attach product image", "إرفاق صورة منتج")">📎</button>
 
             <button type="button" id="dl-ai-mic" title="Voice input" aria-label="Voice input">🎙</button>
             <button type="button" id="dl-ai-voice" aria-pressed="false" title="Read answers aloud" aria-label="Read answers aloud">🔊</button>
@@ -113,7 +116,7 @@
                    dir="auto"
                    aria-label="@L("Your message", "رسالتك")"
                    placeholder="@L("Ask me anything about skincare...", "اكتبي سؤالك عن العناية بالبشرة...")"
-                   required />
+                   />
 
             <button id="dl-ai-send"
                     type="submit"
@@ -135,7 +138,7 @@
 </div>
 
 <link rel="stylesheet"
-      href="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/skincare-ai.css")?v=8" />
+      href="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/skincare-ai.css")?v=9" />
 
-<script src="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/skincare-ai.js")?v=8"
+<script src="@Url.Content("~/Plugins/Widgets.SkincareAI/Content/skincare-ai.js")?v=9"
         defer></script>

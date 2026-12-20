@@ -21,6 +21,28 @@
   const tooltip = widget.querySelector(".dayleaf-ai-tooltip");
 
   let isSending = false;
+  const attach = document.getElementById("dl-ai-attach"), fileInput = document.getElementById("dl-ai-image-file"), preview = document.getElementById("dl-ai-image-preview"), previewImg = document.getElementById("dl-ai-preview-img");
+  let imageData = "", imageVersion = 0, imageLoading = false;
+  function clearImage() { imageVersion++; imageData = ""; imageLoading = false; fileInput.value = ""; previewImg.removeAttribute("src"); preview.hidden = true; }
+  attach.addEventListener("click", () => { if (!isSending) fileInput.click(); });
+  document.getElementById("dl-ai-remove-image").addEventListener("click", clearImage);
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files[0]; if (!file || isSending) return;
+    clearImage(); const version = imageVersion; imageLoading = true;
+    let url;
+    try {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10000000) throw Error("Invalid image");
+      url = URL.createObjectURL(file); const img = new Image(); img.src = url; await img.decode();
+      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d"); ctx.fillStyle = "white"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const data = canvas.toDataURL("image/jpeg", 0.85); if (data.length > 2600000) throw Error("Image too large");
+      if (version !== imageVersion) return;
+      imageData = data; previewImg.src = data; preview.hidden = false;
+    } catch { if (version === imageVersion) { clearImage(); addMessage(widget.dataset.language === "ar" ? "اختاري صورة JPG أو PNG أو WebP أقل من 10 MB." : "Choose a JPG, PNG or WebP image under 10 MB.", "bot"); } }
+    finally { if (url) URL.revokeObjectURL(url); if (version === imageVersion) imageLoading = false; }
+  });
+
   let speakAnswers = false;
   const mic = document.getElementById("dl-ai-mic"), voice = document.getElementById("dl-ai-voice");
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -83,6 +105,7 @@
   const reset = document.getElementById("dl-ai-reset");
   const greeting = messages.firstElementChild.cloneNode(true);
   reset.addEventListener("click", async function () {
+    clearImage();
     if (isSending) return;
     stopVoice();
     isSending = true; reset.disabled = true; send.disabled = true; input.disabled = true;
@@ -162,7 +185,7 @@
   async function sendMessage(question) {
     question = question.trim();
 
-    if (!question || isSending || question.length > 2000) {
+    if ((!question && !imageData) || imageLoading || isSending || question.length > 2000) {
       return;
     }
 
@@ -172,7 +195,11 @@
     input.disabled = true;
     suggestions.hidden = true;
 
-    addMessage(question, "user"); save(question,"user");
+    const attachedImage = imageData;
+    if (!question) question = widget.dataset.language === "ar" ? "هل هذا المنتج موجود في المتجر؟" : "Is this product in the store?";
+    const userMessage = addMessage(question, "user"); save(question,"user");
+    if (attachedImage) { const img = document.createElement("img"); img.src = attachedImage; img.alt = "Product image"; img.className = "dl-ai-uploaded-image"; userMessage.prepend(img); clearImage(); }
+    attach.disabled = true;
 
     input.value = "";
 
@@ -204,7 +231,7 @@
         },
 
         body: JSON.stringify({
-          message: question
+          message: question, imageBase64: attachedImage ? attachedImage.split(",")[1] : ""
         })
       });
 
@@ -244,6 +271,7 @@
     } finally {
       isSending = false;
       send.disabled = false;
+      attach.disabled = false;
       input.disabled = false;
 
       if (!chat.hidden) {

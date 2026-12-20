@@ -56,6 +56,8 @@ html[dir="rtl"] .t-page .product-item { text-align: right; }
 html[dir="rtl"] .t-page .product-item .picture,
 html[dir="rtl"] .t-page .product-box .picture { text-align: center; }
 html[dir="rtl"] .t-page .block-account-navigation .list :is(li.active>a,a.active) { box-shadow: inset -3px 0 0 var(--color-accent); }
+html[dir="rtl"] .t-header .header-links { direction: rtl; }
+html[dir="rtl"] .t-header .t-header-auth-link { text-align: right; }
 @media (max-width: 1023px) { html[dir="rtl"] .t-nav__mobile, html[dir="rtl"] .t-menu-drawer { direction: rtl; text-align: right; } }
 @media (max-width: 767px) { html[dir="rtl"] .t-page { padding-inline: 16px; } html[dir="rtl"] .t-page .page-title { align-items: flex-start; text-align: right; } }
 

@@ -383,3 +383,9 @@
 #dayleaf-ai-widget[data-language="ar"] .dl-ai-bot { align-self:flex-end; }
 #dayleaf-ai-widget[data-language="ar"] .dl-ai-user { align-self:flex-start; }
 @media (max-width:767px) { #dayleaf-ai-widget[data-language="ar"] { left:15px; right:auto; } }
+#dl-ai-image-preview[hidden]{display:none!important}
+#dl-ai-image-preview{display:flex;align-items:center;gap:8px;padding:8px 12px}
+#dl-ai-image-preview img,.dl-ai-uploaded-image{display:block;max-width:120px;max-height:110px;object-fit:contain;border-radius:8px}
+#dl-ai-remove-image,#dl-ai-attach{border:0;border-radius:8px;background:#e8eee7;cursor:pointer;color:#25482d}
+#dl-ai-attach{flex:0 0 30px}
+#dl-ai-input{min-width:0}

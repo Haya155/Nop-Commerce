@@ -1,4 +1,4 @@
-﻿using Nop.Services.Directory;
+using Nop.Services.Directory;
 using Nop.Core.Domain.Common;
 using Nop.Services.Localization;
 using Nop.Services.Seo;
@@ -311,7 +311,7 @@ public class ChatAgentService(OllamaService ai, ProductKnowledgeService catalog,
             var enginePicks = await recommendations.RecommendAsync(state, 5);
             if (enginePicks.Count == 0) return L("لم أجد منتجات متاحة تطابق نوع البشرة والميزانية الحالية. يمكنني اقتراح بدائل إذا خففنا شرطاً واحداً.", "I could not find available products matching the current skin type and budget. I can offer alternatives if we relax one constraint.");
             var answer = L("هذه ترشيحات مبنية على مواصفات المنتجات الفعلية في المتجر:\n", "These recommendations are based on the actual product specifications in the store:\n") + string.Join("\n\n", enginePicks.Select(Text));
-            cache.Set(key + ":routine-picks", enginePicks, TimeSpan.FromMinutes(30));
+            cache.Set(key + ":routine-picks", enginePicks.ToList(), TimeSpan.FromMinutes(30));
             state.Recommendations = enginePicks.Select(p => new CatalogReference(p.Id, p.Name, p.Size, p.Price, p.AttributesXml)).ToList();
             stateManager.Save(state);
             return addRequest ? answer + "\n\n" + PrepareGroup(enginePicks.ToList()) : answer;

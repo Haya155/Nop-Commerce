@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Nop.Core.Infrastructure;
@@ -21,6 +21,7 @@ public class NopStartup : INopStartup
         services.AddScoped<ProductComparisonService>();
         services.AddScoped<AgentOrchestrator>();
         services.AddScoped<ChatAgentService>();
+        services.AddScoped<VisualProductService>();
     }
 
     public void Configure(IApplicationBuilder application)
