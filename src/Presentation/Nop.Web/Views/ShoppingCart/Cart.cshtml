@@ -16,6 +16,57 @@
         <h1>@T("ShoppingCart")</h1>
     </div>
     <div class="page-body">
+        @* Day & Leaf gift with purchase: product 50 is configured in nopCommerce as a 100% product discount. *@
+        @{
+            const int giftProductId = 50;
+            const decimal giftThreshold = 30m;
+            var giftInCart = Model.Items.Any(item => item.ProductId == giftProductId);
+            var cartSubtotalAfterDiscounts = Model.Items.Sum(item => item.SubTotalValue);
+            var giftEligible = cartSubtotalAfterDiscounts >= giftThreshold;
+        }
+        @if (giftEligible)
+        {
+            <div class="dayleaf-gift-banner" role="status">
+                <strong>مبروك! لقد حصلت على هدية 🎁</strong>
+                <span>أضفنا لك هدية مجانية مع طلبك.</span>
+            </div>
+        }
         @await Component.InvokeAsync(typeof(OrderSummaryViewComponent), new { overriddenModel = Model})
     </div>
 </div>
+
+@if (Model.IsEditable)
+{
+    <script asp-location="Footer">
+        $(function () {
+            const giftProductId = 50;
+            const eligible = @giftEligible.ToString().ToLowerInvariant();
+            const giftItemId = @((Model.Items.FirstOrDefault(item => item.ProductId == giftProductId)?.Id ?? 0));
+            const addUrl = '@Url.Action("AddGiftToCart", "ShoppingCart")';
+            const giftAttributesXml = '<Attributes><ProductAttribute ID="17"><ProductAttributeValue><Value>45</Value></ProductAttributeValue></ProductAttribute></Attributes>';
+
+            // Reconcile the gift after every cart render. The server-calculated subtotal includes applied discounts.
+            if (eligible && !giftItemId) {
+                // Do not reload on a failed request: that would create an endless reload loop
+                // and make the storefront appear to jump/freeze.
+                $.post(addUrl, { productId: giftProductId, quantity: 1, attributesXml: giftAttributesXml }).done(function (result) {
+                    if (!result || !result.success) {
+                        console.warn('Day & Leaf gift was not added.', result && result.message);
+                        return;
+                    }
+                    window.location.reload();
+                }).fail(function () {
+                    console.warn('Day & Leaf gift could not be added to the cart.');
+                });
+            } else if (!eligible && giftItemId) {
+                $('#removefromcart' + giftItemId).prop('checked', true);
+                $('#updatecart').trigger('click');
+            }
+        });
+    </script>
+    <style>
+        .dayleaf-gift-banner { margin: 0 0 20px; padding: 22px 26px; border-radius: 12px; background: #e8f0e1; border: 1px solid #a9bd9a; color: #294b2b; text-align: center; font-size: 18px; }
+        .dayleaf-gift-banner strong, .dayleaf-gift-banner span { display: block; }
+        .dayleaf-gift-banner strong { font-size: 24px; margin-bottom: 6px; }
+    </style>
+}

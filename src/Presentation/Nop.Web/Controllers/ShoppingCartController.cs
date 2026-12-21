@@ -588,6 +588,23 @@ public partial class ShoppingCartController : BasePublicController
     //add product to cart using AJAX
     //currently we use this method on catalog pages (category/manufacturer/etc)
     [HttpPost]
+    public virtual async Task<IActionResult> AddGiftToCart(int productId, int quantity, string attributesXml)
+    {
+        var product = await _productService.GetProductByIdAsync(productId);
+        if (product == null)
+            return Json(new { success = false, message = "Gift product was not found." });
+
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        var store = await _storeContext.GetCurrentStoreAsync();
+        var warnings = await _shoppingCartService.AddToCartAsync(customer, product, ShoppingCartType.ShoppingCart,
+            store.Id, attributesXml ?? string.Empty, quantity: Math.Max(1, quantity), addRequiredProducts: false);
+
+        return warnings.Any()
+            ? Json(new { success = false, message = warnings.ToArray() })
+            : Json(new { success = true });
+    }
+
+    [HttpPost]
     public virtual async Task<IActionResult> AddProductToCart_Catalog(int productId, int shoppingCartTypeId,
         int quantity, bool forceredirection = false)
     {

@@ -12,6 +12,43 @@
   function qs(sel, ctx) { return (ctx || doc).querySelector(sel); }
   function qsa(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
 
+  // Keep the hero usable when the Terrace section data contains a hero slide but no video element.
+  // The file is part of the storefront and this fallback never replaces an existing configured video.
+  function ensureHeroVideo(hero) {
+    if (!hero || qs('video[data-t-video]', hero)) return;
+    var slide = qs('[data-t-slide]', hero) || hero;
+    var media = qs('.t-hero__media', slide);
+    if (!media) {
+      media = doc.createElement('div');
+      media.className = 't-hero__media';
+      slide.insertBefore(media, slide.firstChild);
+    }
+    media.style.position = 'absolute';
+    media.style.inset = '0';
+    media.style.width = '100%';
+    media.style.height = '100%';
+    media.style.overflow = 'hidden';
+    var video = doc.createElement('video');
+    video.setAttribute('data-t-video', '');
+    video.setAttribute('muted', '');
+    video.muted = true;
+    video.autoplay = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.setAttribute('aria-hidden', 'true');
+    video.style.display = 'block';
+    video.style.width = '100%';
+    video.style.height = '100%';
+    video.style.objectFit = 'cover';
+    video.style.objectPosition = 'center center';
+    var source = doc.createElement('source');
+    source.src = '/videos/hero.mp4';
+    source.type = 'video/mp4';
+    video.appendChild(source);
+    media.appendChild(video);
+  }
+
   /* ---------------------------------------------------------------- hero slideshow ---------------------------------------------------------------- */
   // Arrows, dots and a pause button; slides change every 7 s unless the visitor pauses, hovers, focuses inside, the
   // tab is hidden or motion is reduced (then it never moves by itself; WCAG 2.2.2).
@@ -267,7 +304,8 @@
 
   function init() {
     headerHeight();
-    qsa('[data-t-hero="slides"]').forEach(initHero);
+  qsa('.t-hero').forEach(function (hero) { ensureHeroVideo(hero); });
+  qsa('[data-t-hero="slides"]').forEach(initHero);
     qsa('.t-hero').forEach(playVideos);
     qsa('[data-t-tabs]').forEach(initTabs);
     qsa('[data-t-look]').forEach(initLook);
